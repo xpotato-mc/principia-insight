@@ -67,8 +67,12 @@ final class InsightSettings extends Screen {
     }
 
     private void toggle(int x,int y,String key,ModConfigSpec.BooleanValue setting) {
+        toggle(x,y,108,key,setting);
+    }
+
+    private void toggle(int x,int y,int size,String key,ModConfigSpec.BooleanValue setting) {
         boolean on=setting.get();
-        button(x,y,108,colored(text(key+(on?".on":".off")),on),()->{
+        button(x,y,size,colored(text(key+(on?".on":".off")),on),()->{
             setting.set(!on);
             setting.save();
             rebuildWidgets();
@@ -113,9 +117,10 @@ final class InsightSettings extends Screen {
             } else if (connected && waiting==0) {
                 button(-54,3,108,text("retry"),()->{request(); rebuildWidgets();});
             }
-            button(-110,54,74,text("keys.open"),()->minecraft.setScreen(new KeyAtlas(this)));
-            button(-33,54,66,KeyAtlas.layoutName(),()->{ KeyAtlas.switchLayout(); rebuildWidgets(); });
-            button(36,54,74,text("back"),this::onClose);
+            toggle(-110,54,66,"through",PrincipiaClient.throughBlocks);
+            button(-42,54,54,text("keys.open"),()->minecraft.setScreen(new KeyAtlas(this)));
+            button(14,54,49,KeyAtlas.layoutName(),()->{ KeyAtlas.switchLayout(); rebuildWidgets(); });
+            button(65,54,45,text("back"),this::onClose);
             return;
         }
         button(-7,55,98,text("back"),this::onClose);

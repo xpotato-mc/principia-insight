@@ -34,7 +34,7 @@ public final class PrincipiaClient {
     // Keep the original translation key so existing options.txt mappings still work.
     private static KeyMapping guide, sort;
     static KeyMapping chain;
-    static ModConfigSpec.BooleanValue mobHud, blockHud, jis, sorting;
+    static ModConfigSpec.BooleanValue mobHud, blockHud, jis, sorting, throughBlocks;
     static ModConfigSpec.ConfigValue<List<? extends String>> stars, history;
     static final boolean CORE = ModList.get().isLoaded("xpotato_core");
     static final boolean PAPER = ModList.get().isLoaded("xpotato_paper");
@@ -60,6 +60,7 @@ public final class PrincipiaClient {
         PerformanceHud.configure(config);
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
+        throughBlocks = config.define("showOccludedPreview",true);
         sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
         mobHud = config.define("showMobHud", clear);

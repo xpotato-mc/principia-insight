@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.2](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.2)
+[![Release 0.1.2-beta.3](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.3)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.2/principia-insight-neoforge-1.21.1-0.1.2-beta.2.jar)**　[0.1.2-beta.2 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.2)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.3/principia-insight-neoforge-1.21.1-0.1.2-beta.3.jar)**　[0.1.2-beta.3 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.3)
 
 ## 導入
 
@@ -43,7 +43,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | サーバー計測 | 約1秒ごとにサーバーの実測TPSと平均MSPTを受け取ります。管理者は共有を停止できます |
 | 所持品の整理 | ホットバー、装備、作業枠を動かさず、メインの27枠をアイテムID順に並べます。名前や加工状態などのデータが同じ品だけをまとめます |
 | 収納の整理 | 通常のチェスト、ラージチェスト、樽の中身だけを整理します。エンダーチェストや独自の機械は対象外です |
-| 破壊範囲の確認 | 最初のブロック、追加の候補、伐採する葉を別の色で表示します。候補はプレビュー時に固定され、道具の種類や等級で範囲が変わります |
+| 破壊範囲の確認 | 最初のブロック、追加の候補、伐採する葉を別の色で表示します。隠れた部分は薄い輪郭で表示します。候補はプレビュー時に固定され、道具の種類や等級で範囲が変わります |
 | 鉱石の一括採掘 | 斜めを含めて隣接する同じ鉱石を追います。共通タグやデータパックで他MODの鉱石にも対応できます |
 | 石材の連鎖採掘 | 狙った面の同じ石材を奥行き1で掘ります。鉄以上は最大3×3、木・金・石は十字の最大5個です |
 | シャベルでの整地 | 砂、赤い砂、砂利、土、草ブロックが混じった地表を、最大3×3の水平1層に限って掘ります |

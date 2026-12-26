@@ -5,6 +5,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderStateShard;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -14,6 +17,17 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickB
 import net.neoforged.neoforge.network.PacketDistributor;
 
 final class Selection {
+    // Only draw fragments behind terrain. Never write depth or change the normal outline pass.
+    static final RenderType OCCLUDED=RenderType.create("insight_occluded_preview",
+            DefaultVertexFormat.POSITION_COLOR_NORMAL,VertexFormat.Mode.LINES,65536,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
+                    .setDepthTestState(RenderStateShard.GREATER_DEPTH_TEST)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
+                    .createCompositeState(false));
     private static Action.Preview preview;
     private static int serial, request, start;
     private static Item tool;
@@ -87,8 +101,14 @@ final class Selection {
         if (preview==null || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         var mc = Minecraft.getInstance();
         if (!ready(mc)) return;
+        if (PrincipiaClient.throughBlocks.get()) outlines(e,mc,OCCLUDED,true);
+        outlines(e,mc,RenderType.lines(),false);
+    }
+
+    private static void outlines(RenderLevelStageEvent e,Minecraft mc,RenderType type,boolean hidden) {
         var camera = e.getCamera().getPosition();
-        var lines = mc.renderBuffers().bufferSource().getBuffer(RenderType.lines());
+        var buffers=mc.renderBuffers().bufferSource();
+        var lines=buffers.getBuffer(type);
         int i=0;
         for (var pos : preview.targets()) {
             boolean leaf = preview.logs()>0 && i>=preview.logs();
@@ -96,9 +116,10 @@ final class Selection {
             if (!mc.level.isLoaded(pos) || mc.level.isEmptyBlock(pos)) continue;
             var box = new AABB(pos).inflate(0.003).move(-camera.x,-camera.y,-camera.z);
             LevelRenderer.renderLineBox(e.getPoseStack(),lines,box,i==1 ? 1f : 0.2f,
-                    leaf ? 1f : 0.82f,i==1 ? 0.15f : leaf ? 0.4f : 1f,0.95f);
-            if (i==1) rendered=true;
+                    leaf ? 1f : 0.82f,i==1 ? 0.15f : leaf ? 0.4f : 1f,hidden ? (i==1 ? .46f : leaf ? .12f : .24f) : .95f);
+            if (!hidden && i==1) rendered=true;
         }
+        if (hidden) buffers.endBatch(type);
     }
 
     static void hud(GuiGraphics g) {

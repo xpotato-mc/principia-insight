@@ -62,6 +62,10 @@ public final class ClientSmoke {
                     TargetHud.effects(g,137,new dev.xpotato.mc.insight.Inspection.Effects(java.util.UUID.randomUUID(),
                             java.util.List.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("poison"),
                             net.minecraft.resources.ResourceLocation.withDefaultNamespace("regeneration")),2));
+                    var buffers=mc.renderBuffers().bufferSource();
+                    net.minecraft.client.renderer.LevelRenderer.renderLineBox(g.pose(),buffers.getBuffer(Selection.OCCLUDED),
+                            new net.minecraft.world.phys.AABB(1,1,1,3,3,3),1f,.8f,.2f,.24f);
+                    buffers.endBatch(Selection.OCCLUDED);
                     drawn=true;
                 }
             });

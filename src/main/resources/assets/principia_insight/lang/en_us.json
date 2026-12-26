@@ -1,4 +1,6 @@
 {
+  "insight.through.on": "X-ray ON",
+  "insight.through.off": "X-ray OFF",
   "insight.paused": "Paused | Return within 2 seconds",
   "insight.timeout": "Chain timed out",
   "insight.resumed": "Chain resumed",

@@ -1,4 +1,6 @@
 {
+  "insight.through.on": "透過枠 ON",
+  "insight.through.off": "透過枠 OFF",
   "insight.paused": "一時停止中 ｜ 2秒以内に戻ると再開",
   "insight.timeout": "一括作業を終了しました",
   "insight.resumed": "一括作業を再開しました",
