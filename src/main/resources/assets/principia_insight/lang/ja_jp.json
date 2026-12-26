@@ -70,5 +70,11 @@
   "insight.keys.warn": "%s 維持・修飾キーの競合が残る場合あり",
   "insight.keys.jis": "JIS配列",
   "insight.keys.us": "US配列",
-  "insight.keys.ime": "OS・IME依存。実際にキーを押して確認"
+  "insight.keys.ime": "OS・IME依存。実際にキーを押して確認",
+  "insight.perf.off": "負荷表示 OFF",
+  "insight.perf.left": "負荷表示 左上",
+  "insight.perf.right": "負荷表示 右上",
+  "insight.perf.fps": "FPSのみ",
+  "insight.sort.on": "整理キー ON",
+  "insight.sort.off": "整理キー OFF"
 }

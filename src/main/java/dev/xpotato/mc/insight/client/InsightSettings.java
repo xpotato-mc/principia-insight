@@ -31,7 +31,7 @@ final class InsightSettings extends Screen {
     }
 
     private void toggle(int x, String key, ModConfigSpec.BooleanValue setting) {
-        button(x,-59,136,text(key + (setting.get() ? ".on" : ".off")),() -> {
+        button(x,-76,136,text(key + (setting.get() ? ".on" : ".off")),() -> {
             setting.set(!setting.get());
             setting.save();
             rebuildWidgets();
@@ -59,6 +59,12 @@ final class InsightSettings extends Screen {
             button(-45,55,90,KeyAtlas.layoutName(),() -> { KeyAtlas.switchLayout(); rebuildWidgets(); });
             toggle(-139,"block",PrincipiaClient.blockHud);
             toggle(3,"mob",PrincipiaClient.mobHud);
+            button(-139,-59,136,PerformanceHud.label(),() -> {PerformanceHud.cycle(); rebuildWidgets();});
+            button(3,-59,136,text("sort."+(PrincipiaClient.sorting.get() ? "on":"off")),() -> {
+                PrincipiaClient.sorting.set(!PrincipiaClient.sorting.get());
+                PrincipiaClient.sorting.save();
+                rebuildWidgets();
+            });
             var connection = minecraft.getConnection();
             if (connection != null && connection.getCommands().getRoot().getChild("insight") != null) {
                 int y = -42;
@@ -79,8 +85,8 @@ final class InsightSettings extends Screen {
 
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float dt) {
         int x = width/2, y = height/2;
-        g.fill(x-147,y-81,x+147,y+81,0xf0161b22);
-        g.drawCenteredString(font,title,x,y-73,0xffdc98);
+        g.fill(x-147,y-99,x+147,y+81,0xf0161b22);
+        g.drawCenteredString(font,title,x,y-91,0xffdc98);
         if (!history) {
             if (minecraft.getConnection()==null || minecraft.getConnection().getCommands().getRoot().getChild("insight")==null)
                 g.drawCenteredString(font,text("no_server"),x,y,0xffffff);

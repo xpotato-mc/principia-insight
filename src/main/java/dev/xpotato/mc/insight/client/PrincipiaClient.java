@@ -39,7 +39,7 @@ public final class PrincipiaClient {
     // Keep the original translation key so existing options.txt mappings still work.
     private static KeyMapping guide, sort;
     static KeyMapping chain;
-    static ModConfigSpec.BooleanValue mobHud, blockHud, jis;
+    static ModConfigSpec.BooleanValue mobHud, blockHud, jis, sorting;
     static ModConfigSpec.ConfigValue<List<? extends String>> stars, history;
     static final boolean CORE = ModList.get().isLoaded("xpotato_core");
     static final boolean PAPER = ModList.get().isLoaded("xpotato_paper");
@@ -62,6 +62,8 @@ public final class PrincipiaClient {
         var config = new ModConfigSpec.Builder();
         var mods = ModList.get();
         boolean clear = !mods.isLoaded("jade") && !mods.isLoaded("wthit") && !mods.isLoaded("theoneprobe");
+        PerformanceHud.configure(config);
+        sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
         mobHud = config.define("showMobHud", clear);
         blockHud = config.define("showBlockHud", clear);
@@ -85,10 +87,16 @@ public final class PrincipiaClient {
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath("principia_insight", "mob"), (g, dt) -> render(g)));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Post event) -> {
-            if (!(event.getScreen() instanceof InventoryScreen screen) || screen.getRecipeBookComponent().isVisible()
-                    || !sort.isActiveAndMatches(InputConstants.getKey(event.getKeyCode(),event.getScanCode()))) return;
+            if (!sorting.get() || !sort.isActiveAndMatches(InputConstants.getKey(event.getKeyCode(),event.getScanCode()))) return;
             var player = Minecraft.getInstance().player;
-            if (player!=null && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
+            if (player==null || !player.containerMenu.getCarried().isEmpty()) return;
+            if (event.getScreen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
+                    && screen.getMenu()==player.containerMenu && player.connection.hasChannel(SortInventory.Chest.TYPE)) {
+                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId()));
+                return;
+            }
+            if (event.getScreen() instanceof InventoryScreen screen && !screen.getRecipeBookComponent().isVisible()
+                    && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
                     && player.connection.hasChannel(SortInventory.TYPE))
                 PacketDistributor.sendToServer(new SortInventory());
         });
@@ -99,7 +107,7 @@ public final class PrincipiaClient {
         NeoForge.EVENT_BUS.addListener(Selection::render);
         NeoForge.EVENT_BUS.addListener(Selection::attack);
         NeoForge.EVENT_BUS.addListener(Felling::render);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Felling.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { Felling.clear(); PerformanceHud.clear(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.Clone e) -> Felling.clear());
         NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> revision++);
     }
@@ -181,6 +189,7 @@ public final class PrincipiaClient {
     }
 
     private static void render(GuiGraphics g) {
+        PerformanceHud.draw(g);
         Selection.hud(g);
         if (pos != null) {
             var mc = Minecraft.getInstance();

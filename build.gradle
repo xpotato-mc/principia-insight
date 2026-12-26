@@ -26,6 +26,11 @@ neoForge {
     runs {
         client { client(); loadedMods = [neoForge.mods.principia_insight] }
         server { server(); programArgument '--nogui'; loadedMods = [neoForge.mods.principia_insight] }
+        clientSmoke {
+            client()
+            gameDirectory = file('build/client-smoke')
+            loadedMods = [neoForge.mods.insight_tests]
+        }
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = file('build/gametest')

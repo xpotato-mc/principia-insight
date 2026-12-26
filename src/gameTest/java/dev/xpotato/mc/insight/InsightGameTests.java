@@ -39,6 +39,24 @@ public final class InsightGameTests {
                 && bag.getItem(12).is(Items.STONE) && bag.getItem(35).isEmpty()
                 && !SortInventory.apply(sorter),"sort, merge, preserve components, idempotence");
         var pos = h.absolutePos(new BlockPos(0, 1, 0));
+        sorter.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+        level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+        var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos);
+        chest.setItem(20,new ItemStack(Items.STONE,3));
+        chest.setItem(24,new ItemStack(Items.STONE,4));
+        var menu=net.minecraft.world.inventory.ChestMenu.threeRows(7,bag,chest);
+        sorter.containerMenu=menu;
+        int state=menu.getStateId();
+        h.assertTrue(!new SortInventory.Chest(8,state).apply(sorter)
+                && !new SortInventory.Chest(7,state+1).apply(sorter)
+                && chest.getItem(20).getCount()==3,"stale chest requests");
+        h.assertTrue(new SortInventory.Chest(7,state).apply(sorter)
+                && chest.getItem(0).getCount()==7 && chest.getItem(24).isEmpty()
+                && bag.getItem(0).getCount()==3,"only sort chest");
+        menu.removed(sorter);
+        sorter.containerMenu=sorter.inventoryMenu;
+        chest.clearContent();
+        level.removeBlock(pos,false);
         var p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "InsightTest"));
         p.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
         p.setOnGround(true);

@@ -7,6 +7,14 @@ import java.util.stream.IntStream;
 final class PageScanTest {
     static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
     public static void main(String[] args) {
+        var clock = new dev.xpotato.mc.insight.search.TickWindow();
+        for (int i=0;i<20;i++) expect(clock.tick(i*50_000_000L)<0);
+        expect(clock.tick(1_000_000_000L)==20f);
+        for (int i=1;i<10;i++) expect(clock.tick(1_000_000_000L+i*100_000_000L)<0);
+        expect(clock.tick(2_000_000_000L)==10f);
+        clock.reset();
+        expect(clock.tick(42_000_000_000L)<0);
+        expect(clock.tick(44_000_000_000L)==0.5f);
         var full = new PageScan<>(IntStream.range(0, 100000).iterator(), n -> true, 5);
         expect(full.step(256, Long.MAX_VALUE) == 6 && full.hasNext() && !full.pending());
         expect(full.step(256, Long.MAX_VALUE) == 0 && full.at(4) == 4);

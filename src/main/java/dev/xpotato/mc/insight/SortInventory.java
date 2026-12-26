@@ -9,6 +9,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.CompoundContainer;
 
 /** No client-provided item or slot data. Only the 27 vanilla backpack slots. */
 public record SortInventory() implements CustomPacketPayload {
@@ -21,8 +26,38 @@ public record SortInventory() implements CustomPacketPayload {
         var inv = player.getInventory();
         if (player.containerMenu != menu || !menu.getCarried().isEmpty() || !player.isAlive()
                 || player.isSpectator() || player.isCreative() || inv.items.size() != 36) return false;
-        var packed = new ArrayList<ItemStack>(27);
-        for (int i=9; i<36; i++) {
+        return pack(inv,9,27,menu);
+    }
+
+    public record Chest(int menuId,int state) implements CustomPacketPayload {
+        public static final Type<Chest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"sort_chest"));
+        static final StreamCodec<FriendlyByteBuf,Chest> CODEC = StreamCodec.of((b,c) -> {
+            b.writeInt(c.menuId);
+            b.writeInt(c.state);
+        }, b -> new Chest(b.readInt(),b.readInt()));
+        public Type<Chest> type() { return TYPE; }
+
+        boolean apply(ServerPlayer player) {
+            if (!(player.containerMenu instanceof ChestMenu m) || m.getClass()!=ChestMenu.class
+                    || m.containerId!=menuId || m.getStateId()!=state || !player.isAlive()
+                    || player.isSpectator() || player.isCreative() || !m.getCarried().isEmpty()
+                    || !m.stillValid(player)) return false;
+            Container box = m.getContainer();
+            int size=box.getContainerSize();
+            if (size==54 && box.getClass()==CompoundContainer.class) {
+                if (m.getRowCount()!=6) return false;
+            } else if (size!=27 || (box.getClass()!=ChestBlockEntity.class && box.getClass()!=BarrelBlockEntity.class)) return false;
+            for (int i=0;i<size;i++) {
+                var slot=m.getSlot(i);
+                if (slot.container!=box || slot.getContainerSlot()!=i || !slot.mayPickup(player)) return false;
+            }
+            return pack(box,0,size,m);
+        }
+    }
+
+    private static boolean pack(Container inv,int start,int size,net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        var packed = new ArrayList<ItemStack>(size);
+        for (int i=start; i<start+size; i++) {
             var stack = inv.getItem(i);
             if (stack.isEmpty()) continue;
             int max = Math.min(inv.getMaxStackSize(), stack.getMaxStackSize());
@@ -39,11 +74,16 @@ public record SortInventory() implements CustomPacketPayload {
             if (!rest.isEmpty()) packed.add(rest);
         }
         packed.sort(Comparator.comparing(s -> BuiltInRegistries.ITEM.getKey(s.getItem())));
+        if (start==0) for (int i=0;i<packed.size();i++) {
+            var slot=menu.getSlot(i);
+            var next=packed.get(i);
+            if (!slot.mayPlace(next) || next.getCount()>slot.getMaxStackSize(next)) return false;
+        }
         boolean changed = false;
-        for (int i=0; i<27; i++) {
+        for (int i=0; i<size; i++) {
             var next = i<packed.size() ? packed.get(i) : ItemStack.EMPTY;
-            if (!ItemStack.matches(inv.getItem(i+9),next)) {
-                inv.setItem(i+9,next);
+            if (!ItemStack.matches(inv.getItem(i+start),next)) {
+                inv.setItem(i+start,next);
                 changed = true;
             }
         }

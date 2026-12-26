@@ -21,17 +21,26 @@ jobs:
       - name: Check bundled classes and metadata
         run: |
           jar tf build/libs/principia-insight-*.jar > insight.txt
-          for file in META-INF/neoforge.mods.toml assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{Insight,client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do
+          for file in META-INF/neoforge.mods.toml assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{Insight,Performance,client/PerformanceHud,client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do
             grep -Fx "$file" insight.txt
           done
-          if grep -E '^dev/xpotato/mc/(materials|common|domain|neoforge|paper)/|GameTests' insight.txt; then exit 1; fi
+          if grep -E '^dev/xpotato/mc/(materials|common|domain|neoforge|paper)/|GameTests|ClientSmoke' insight.txt; then exit 1; fi
       - name: Run server GameTests
         run: |
           set -o pipefail
           ./gradlew --no-daemon runGameTestServer | tee gametest.log
           grep -F 'XP_INSIGHT_OK' gametest.log
+      - name: Start client and open Insight settings and key layouts
+        env:
+          INSIGHT_CLIENT_SMOKE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -o pipefail
+          mkdir -p build/client-smoke
+          echo 'onboardAccessibility:false' > build/client-smoke/options.txt
+          timeout 300 xvfb-run -a ./gradlew --no-daemon runClientSmoke | tee client.log
+          grep -F 'INSIGHT_CLIENT_OK' client.log
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main'
         with:
           name: principia-insight-neoforge-1.21.1
           path: build/libs/principia-*.jar

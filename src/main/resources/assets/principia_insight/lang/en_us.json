@@ -70,5 +70,11 @@
   "insight.keys.warn": "Keep %s (modifier may still conflict)",
   "insight.keys.jis": "JIS",
   "insight.keys.us": "US",
-  "insight.keys.ime": "OS/IME key. Press it to check input."
+  "insight.keys.ime": "OS/IME key. Press it to check input.",
+  "insight.perf.off": "Metrics OFF",
+  "insight.perf.left": "Metrics left",
+  "insight.perf.right": "Metrics right",
+  "insight.perf.fps": "FPS only",
+  "insight.sort.on": "Sort key ON",
+  "insight.sort.off": "Sort key OFF"
 }
