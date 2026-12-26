@@ -1,6 +1,6 @@
 # Principia: Insight
 
-Minecraft 1.21.1・NeoForge 21.1.268 向け。ユーティリティだけを使う場合は `principia-insight-*.jar` 1本を導入する。製紙も使う場合は対応する [Core と Artisans](https://github.com/xpotato-mc/core)（初回分離版は3本とも 0.1.1-dev） を加える。分離前の Core に含まれていた検索とMob表示は Insight に移動した。古いJARは置き換える。Insight なしでも Artisans の製紙槽と操作ガイドは使える。
+Minecraft 1.21.1・NeoForge 21.1.268 向け。ユーティリティだけを使う場合は `principia-insight-*.jar` 1本を導入する。製紙も使う場合は対応する [Core と Artisans](https://github.com/xpotato-mc/principia-core)（Core と Artisans は 0.1.2-dev、Insight は 0.1.1-dev） を加える。分離前の Core に含まれていた検索とMob表示は Insight に移動した。古いJARは置き換える。Insight なしでも Artisans の製紙槽と操作ガイドは使える。
 
 ## 開発と検証
 
