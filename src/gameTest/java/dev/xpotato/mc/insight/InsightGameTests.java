@@ -21,6 +21,8 @@ public final class InsightGameTests {
     @GameTest(templateNamespace="minecraft", template="bastion/mobs/empty")
     public static void utilities(GameTestHelper h) {
         var level = h.getLevel();
+        h.assertTrue(Inspection.tool(Blocks.SHORT_GRASS.defaultBlockState()).isEmpty()
+                && Inspection.tool(Blocks.STONE.defaultBlockState()).equals("pickaxe"),"tool hints");
         var sorter = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SortTest"));
         var bag = sorter.getInventory();
         var named = new ItemStack(Items.APPLE,2);
@@ -175,6 +177,12 @@ public final class InsightGameTests {
         h.assertTrue(level.getBlockState(top).is(Blocks.OAK_LOG),"placed trunk with canopy");
         int beforeSilk = axe.getDamageValue();
         level.setBlockAndUpdate(pos,Blocks.OAK_LOG.defaultBlockState());
+        var other=top.north(2);
+        level.setBlock(other,Blocks.BIRCH_LOG.defaultBlockState(),2);
+        h.assertTrue(!Insight.select(p,18,pos).targets().contains(top.north()),"adjacent supported leaves excluded");
+        level.removeBlock(other,false);
+        level.setBlock(top.north(),leaf.setValue(LeavesBlock.DISTANCE,1),2);
+        h.assertTrue(Insight.select(p,19,pos).targets().contains(top.north()),"stale distance is not a support");
         chain(p,pos);
         advance.accept(25);
         h.assertTrue(level.isEmptyBlock(pos.above()) && level.isEmptyBlock(top.above()),"natural trunk and crown");
@@ -195,6 +203,20 @@ public final class InsightGameTests {
             if (type==Items.WOODEN_AXE) h.assertTrue(level.getBlockState(tip).is(Blocks.OAK_LOG),"axe height cap");
             else h.assertTrue(level.isEmptyBlock(tip.above()) && plain.getDamageValue()==6,"decay costs no durability");
         }
+        var cut=pos.above();
+        var limb=top.east();
+        for (var block:java.util.List.of(cut,top)) level.setBlock(block,Blocks.OAK_LOG.defaultBlockState(),2);
+        level.setBlock(limb,Blocks.OAK_LOG.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS,net.minecraft.core.Direction.Axis.X),2);
+        for (var block:java.util.List.of(top.above(),top.north(),top.south(),top.west(),limb.above())) level.setBlock(block,leaf,2);
+        level.setBlock(limb.east(),Blocks.OAK_PLANKS.defaultBlockState(),2);
+        h.assertTrue(Insight.select(p,20,cut).targets().isEmpty(),"do not follow a building beam");
+        level.removeBlock(limb.east(),false);
+        var plan=Insight.select(p,21,cut);
+        h.assertTrue(plan.logs()==3 && plan.targets().contains(limb),"resume above stump and include horizontal branch");
+        chain(p,cut);
+        advance.accept(25);
+        for (var block:plan.targets()) h.assertTrue(level.isEmptyBlock(block),"preview and harvest agree at "+block);
         var worn = new ItemStack(Items.DIAMOND_PICKAXE);
         var spare = new ItemStack(Items.DIAMOND_PICKAXE);
         var special = spare.copy();

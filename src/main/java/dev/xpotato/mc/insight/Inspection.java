@@ -1,6 +1,8 @@
 package dev.xpotato.mc.insight;
 
 import java.util.*;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.function.Consumer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -40,6 +42,12 @@ public record Inspection(int entity) implements CustomPacketPayload {
             }
             return new Effects(mob.getUUID(),icons,more);
         }
+    }
+
+    public static String tool(BlockState s) {
+        if (!s.requiresCorrectToolForDrops()) return "";
+        return s.is(BlockTags.MINEABLE_WITH_PICKAXE) ? "pickaxe" : s.is(BlockTags.MINEABLE_WITH_AXE)
+                ? "axe" : s.is(BlockTags.MINEABLE_WITH_SHOVEL) ? "shovel" : s.is(BlockTags.MINEABLE_WITH_HOE) ? "hoe" : "";
     }
 
     static void register(PayloadRegistrar registrar,Consumer<ServerPlayer> settings) {

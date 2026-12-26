@@ -39,17 +39,37 @@ public record Action(int id, BlockPos root, boolean confirm) implements CustomPa
         public Type<Preview> type() { return TYPE; }
     }
 
-    // Only contiguous vertical trunks qualify. No entity, loot or collision is created by the client.
-    public record Fall(BlockPos base, BlockState state, int height, Direction direction) implements CustomPacketPayload {
+    // No entity, loot or collision is created by the client.
+    public record Part(BlockPos offset,BlockState state) {}
+    public record Fall(BlockPos base, BlockState state, int height, Direction direction, boolean moving, List<Part> parts) implements CustomPacketPayload {
         public static Consumer<Fall> display = fall -> {};
-        static final Type<Fall> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"fall"));
+        static final Type<Fall> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"fall_crown"));
         static final StreamCodec<FriendlyByteBuf,Fall> CODEC = StreamCodec.of((b,f) -> {
             b.writeBlockPos(f.base);
             b.writeVarInt(Block.getId(f.state));
             b.writeByte(f.height);
             b.writeByte(f.direction.get2DDataValue());
-        }, b -> new Fall(b.readBlockPos(), Block.stateById(b.readVarInt()),
-                Math.min(16,b.readUnsignedByte()), Direction.from2DDataValue(b.readUnsignedByte())));
+            b.writeBoolean(f.moving);
+            b.writeByte(f.parts.size());
+            for (var leaf:f.parts) {
+                b.writeByte(leaf.offset.getX());
+                b.writeByte(leaf.offset.getY());
+                b.writeByte(leaf.offset.getZ());
+                b.writeVarInt(Block.getId(leaf.state));
+            }
+        }, b -> {
+            var base=b.readBlockPos();
+            var state=Block.stateById(b.readVarInt());
+            int height=Math.min(16,b.readUnsignedByte());
+            var direction=Direction.from2DDataValue(b.readUnsignedByte());
+            boolean moving=b.readBoolean();
+            int count=b.readUnsignedByte();
+            if (count>144) throw new IllegalArgumentException("Crown too large");
+            var parts=new java.util.ArrayList<Part>(count);
+            for (int i=0;i<count;i++) parts.add(new Part(new BlockPos(b.readByte(),b.readByte(),b.readByte()),
+                    Block.stateById(b.readVarInt())));
+            return new Fall(base,state,height,direction,moving,parts);
+        });
         public Type<Fall> type() { return TYPE; }
     }
 }

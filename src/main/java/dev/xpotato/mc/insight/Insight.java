@@ -269,6 +269,7 @@ public final class Insight {
     private void stop(ServerPlayer p) {
         var batch = work.remove(p);
         if (batch != null) {
+            batch.finishFall(p);
             batch.clear(p);
             if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
                 PacketDistributor.sendToPlayer(p,new Action.Preview(batch.id,List.of(),0));
@@ -328,6 +329,22 @@ public final class Insight {
         int confirmedAt;
         int broken = 1, stage, height;
         BlockPos pending;
+        int vertical;
+        Direction falling;
+        List<Action.Part> crown;
+        void broadcast(ServerLevel level,boolean moving,List<Action.Part> leaves) {
+            var fall=new Action.Fall(root,original,vertical,falling,moving,List.copyOf(leaves));
+            for (var viewer:level.players())
+                if (root.closerToCenterThan(viewer.position(),48) && viewer.connection.hasChannel(Action.Fall.TYPE))
+                    PacketDistributor.sendToPlayer(viewer,fall);
+        }
+
+        void finishFall(ServerPlayer p) {
+            if (falling==null) return;
+            var level=p.serverLevel().getServer().getLevel(dimension);
+            if (level!=null) broadcast(level,true,crown);
+            falling=null;
+        }
 
         Batch(ServerPlayer p, String key, BlockPos root, BlockState state, int id) {
             this.id = id;
@@ -406,9 +423,8 @@ public final class Insight {
             var l = p.serverLevel();
             if (tree) {
                 if (!trunk(p)) return false;
-                for (var pos : queue) targets.put(pos,original);
-                queue.clear();
-                for (int i=1;i<height;i++) expand(root.above(i));
+                seen.addAll(targets.keySet());
+                for (var pos : targets.keySet()) expand(pos);
             } else expand(root);
             int max = tree ? height+128 : cap;
             while (!queue.isEmpty() && targets.size()<max) {
@@ -423,40 +439,67 @@ public final class Insight {
             }
             queue.clear();
             seen.clear();
+            if (tree) {
+                var supported=new Canopy(l,targets.keySet().stream().limit(height).toList()).supported(targets.keySet());
+                targets.keySet().removeAll(supported);
+            }
             queue.addAll(targets.keySet());
             queue.remove();
             return !queue.isEmpty();
         }
 
-        // Reject uncertain shapes before removing any extra logs. Never follow a beam or a second trunk.
+        // A short air gap is allowed after manual cuts. Keep the vertical run first for rendering.
         boolean trunk(ServerPlayer p) {
-            var l = p.serverLevel();
-            if (!l.isLoaded(root.below()) || !l.getBlockState(root.below()).is(BlockTags.DIRT)
-                    || original.hasProperty(BlockStateProperties.AXIS)
+            var l=p.serverLevel();
+            if (original.hasProperty(BlockStateProperties.AXIS)
                     && original.getValue(BlockStateProperties.AXIS)!=Direction.Axis.Y) return false;
-            int crown = 0;
-            for (int i=0;i<=cap;i++) {
-                var pos = root.above(i);
-                if (!l.isLoaded(pos)) return false;
-                if (i>0) {
-                    var state = l.getBlockState(pos);
-                    if (foliage(state)) {
-                        height = i;
-                        return i>=3 && crown>=3;
-                    }
-                    if (i==cap || state!=original || !accepts(p,pos,state)) return false;
-                    queue.add(pos);
-                }
-                crown = 0;
-                for (var d : Direction.Plane.HORIZONTAL) {
-                    var next = pos.relative(d);
-                    if (!l.isLoaded(next)) return false;
-                    var side = l.getBlockState(next);
-                    if (kind(side).equals("tree") || side.is(BlockTags.PLANKS)) return false;
-                    if (foliage(side)) crown++;
-                }
+            int gap=0;
+            var ground=root.below();
+            while (gap<3 && l.isLoaded(ground) && l.isEmptyBlock(ground)) {
+                ground=ground.below();
+                gap++;
             }
-            return false;
+            if (!l.isLoaded(ground) || !l.getBlockState(ground).is(BlockTags.DIRT)) return false;
+            vertical=1;
+            while (vertical<=cap) {
+                var pos=root.above(vertical);
+                if (!l.isLoaded(pos)) return false;
+                var state=l.getBlockState(pos);
+                if (state!=original) break;
+                if (vertical==cap || !accepts(p,pos,state)) return false;
+                targets.put(pos,state);
+                vertical++;
+            }
+            if (vertical<2 || vertical+gap<3) return false;
+            var pendingLogs=new ArrayDeque<>(targets.keySet());
+            var natural=new HashSet<BlockPos>();
+            boolean top=false;
+            while (!pendingLogs.isEmpty()) {
+                var pos=pendingLogs.remove();
+                boolean branch=pos.getX()!=root.getX() || pos.getZ()!=root.getZ();
+                int adjacent=0;
+                for (var side:Direction.values()) {
+                    var next=pos.relative(side);
+                    if (targets.containsKey(next)) continue;
+                    if (!l.isLoaded(next)) return false;
+                    var state=l.getBlockState(next);
+                    if (state.is(BlockTags.PLANKS)) return false;
+                    if (foliage(state)) {
+                        natural.add(next);
+                        adjacent++;
+                        if (next.getY()>=root.getY()+vertical) top=true;
+                    } else if (kind(state).equals("tree")) {
+                        if (next.getY()<=root.getY() || targets.size()>=cap
+                                || !accepts(p,next,state)) return false;
+                        targets.put(next,state);
+                        pendingLogs.add(next);
+                    }
+                }
+                // A bare lateral beam is too ambiguous to remove.
+                if (branch && adjacent==0) return false;
+            }
+            height=targets.size();
+            return top && natural.size()>=4;
         }
 
         boolean safe(ServerPlayer p, BlockPos pos) {
@@ -527,26 +570,31 @@ public final class Insight {
                 if (height>limit.get()) return false;
                 for (int n=0;n<4 && broken<height;n++) {
                     var pos = queue.remove();
-                    if (!valid(p) || !safe(p,pos) || l.getBlockState(pos)!=original || !key.equals(kind(original))
-                            || original.getDestroySpeed(l,pos)<0 || !original.canHarvestBlock(l,pos,p)
-                            || !equip(p) || !p.gameMode.destroyBlock(pos) || l.getBlockState(pos).is(original.getBlock())) return false;
+                    var expected=targets.get(pos);
+                    if (!valid(p) || !accepts(p,pos,expected) || l.getBlockState(pos)!=expected
+                            || !equip(p) || !p.gameMode.destroyBlock(pos) || l.getBlockState(pos).is(expected.getBlock())) return false;
                     broken++;
                 }
                 if (broken<height) return true;
-                var fall = new Action.Fall(root,original,height,p.getDirection());
-                for (var viewer : l.players())
-                    if (root.closerToCenterThan(viewer.position(),48) && viewer.connection.hasChannel(Action.Fall.TYPE))
-                        PacketDistributor.sendToPlayer(viewer,fall);
+                falling=p.getDirection();
+                crown=new ArrayList<>();
+                targets.entrySet().stream().skip(vertical).limit(height-vertical)
+                        .forEach(e->crown.add(new Action.Part(e.getKey().subtract(root),e.getValue())));
+                broadcast(l,false,crown);
                 return true;
             }
-            // Wait for vanilla support distances to propagate and for the visual trunk to land.
-            if (++stage<14) return true;
+            // Recheck actual support after cutting, independent of scheduled distance updates.
+            if (++stage==1) {
+                var supported=new Canopy(l,List.of()).supported(queue);
+                queue.removeIf(supported::contains);
+            }
+            int first=crown.size();
             int attempts = 0;
             for (int i=0;i<64 && !queue.isEmpty() && attempts<6;i++) {
                 var pos = queue.remove();
                 if (!l.isLoaded(pos)) continue;
                 var s = l.getBlockState(pos);
-                if (!s.is(targets.get(pos).getBlock()) || !foliage(s) || s.getValue(LeavesBlock.DISTANCE)!=LeavesBlock.DECAY_DISTANCE
+                if (!s.is(targets.get(pos).getBlock()) || !foliage(s)
                         || !safe(p,pos) || !s.canHarvestBlock(l,pos,p) || s.getDestroySpeed(l,pos)<0) continue;
                 if (!valid(p)) return false;
                 boolean silk = tool.getEnchantmentLevel(l.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
@@ -554,9 +602,11 @@ public final class Insight {
                 if (silk && !equip(p)) return false;
                 attempts++;
                 if (dropLeaf(p,pos,s,silk) && !l.getBlockState(pos).is(s.getBlock())) {
+                    crown.add(new Action.Part(pos.subtract(root),s));
                     if (++broken>=height+128) return false;
                 }
             }
+            if (!queue.isEmpty() && crown.size()>first) broadcast(l,false,crown.subList(first,crown.size()));
             return !queue.isEmpty();
         }
 

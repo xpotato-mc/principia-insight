@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,12 +43,6 @@ final class TargetHud {
         if (namespace.equals("minecraft")) return "Minecraft";
         return ModList.get().getModContainerById(namespace)
                 .map(m->m.getModInfo().getDisplayName()).orElse(namespace);
-    }
-
-    static String tool(BlockState s) {
-        if (!s.requiresCorrectToolForDrops()) return "";
-        return s.is(BlockTags.MINEABLE_WITH_PICKAXE) ? "pickaxe" : s.is(BlockTags.MINEABLE_WITH_AXE)
-                ? "axe" : s.is(BlockTags.MINEABLE_WITH_SHOVEL) ? "shovel" : s.is(BlockTags.MINEABLE_WITH_HOE) ? "hoe" : "";
     }
 
     static void tick(Minecraft mc) {
@@ -104,7 +97,7 @@ final class TargetHud {
         icon=new ItemStack(state.getBlock());
         name=state.getBlock().getName().getString();
         source=mod(id.getNamespace());
-        String key=tool(state);
+        String key=Inspection.tool(state);
         String spec=PrincipiaClient.CORE ? CoreBridge.exact(icon) : "";
         detail=(key.isEmpty() ? "" : Component.translatable("insight."+key).getString())
                 +(state.requiresCorrectToolForDrops() ? (correct ? " ✓" : " ✗") : "");

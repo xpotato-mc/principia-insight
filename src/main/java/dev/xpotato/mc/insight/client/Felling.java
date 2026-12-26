@@ -20,12 +20,23 @@ final class Felling {
 
     static void input(Minecraft mc) {
         if (mc.level == null || mc.player == null) { clear(); return; }
-        while (!motions.isEmpty() && mc.level.getGameTime()-motions.peek().start >= DURATION) motions.remove();
+        if (!motions.isEmpty()) motions.removeIf(m -> mc.level.getGameTime()-m.start >= (m.fall.moving()?DURATION:60));
     }
 
     static void show(Action.Fall fall) {
         var level = Minecraft.getInstance().level;
         if (level == null || !level.isLoaded(fall.base())) return;
+        for (var it=motions.iterator();it.hasNext();) {
+            var old=it.next().fall;
+            if (!old.base().equals(fall.base())) continue;
+            it.remove();
+            if (!fall.moving() && !old.moving() && !fall.parts().isEmpty()) {
+                var combined=new java.util.ArrayList<>(old.parts());
+                if (combined.size()+fall.parts().size()<=144) combined.addAll(fall.parts());
+                fall=new Action.Fall(fall.base(),fall.state(),fall.height(),fall.direction(),false,combined);
+            }
+            break;
+        }
         if (motions.size() >= 8) motions.remove();
         motions.add(new Motion(fall,level.getGameTime()));
     }
@@ -41,6 +52,7 @@ final class Felling {
             var base = f.base();
             if (!mc.level.isLoaded(base)) continue;
             float t = (mc.level.getGameTime()-motion.start+e.getPartialTick().getGameTimeDeltaPartialTick(false))/DURATION;
+            if (!f.moving()) t=0;
             if (t < 0 || t >= 1) continue;
             float angle = 90*t*t;
             int light = LevelRenderer.getLightColor(mc.level,base);
@@ -53,6 +65,14 @@ final class Felling {
             for (int i=0;i<f.height();i++) {
                 mc.getBlockRenderer().renderSingleBlock(f.state(),pose,buffers,light,OverlayTexture.NO_OVERLAY);
                 pose.translate(0,1,0);
+            }
+            pose.translate(0,-f.height(),0);
+            for (var leaf:f.parts()) {
+                var offset=leaf.offset();
+                pose.pushPose();
+                pose.translate(offset.getX(),offset.getY(),offset.getZ());
+                mc.getBlockRenderer().renderSingleBlock(leaf.state(),pose,buffers,light,OverlayTexture.NO_OVERLAY);
+                pose.popPose();
             }
             pose.popPose();
         }
