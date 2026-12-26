@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.7](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.7)
+[![Release 0.1.2-beta.8](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.8)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.7/principia-insight-neoforge-1.21.1-0.1.2-beta.7.jar)**　[0.1.2-beta.7 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.7)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.8/principia-insight-neoforge-1.21.1-0.1.2-beta.8.jar)**　[0.1.2-beta.8 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.8)
 
 ## 導入
 

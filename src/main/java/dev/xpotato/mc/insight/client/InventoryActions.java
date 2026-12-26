@@ -38,7 +38,7 @@ final class InventoryActions extends Button {
     static SortOrder order() { return new SortOrder(group.get(),layout.get()); }
 
     private InventoryActions(AbstractContainerScreen<?> owner,Action action) {
-        super(0,0,action==Action.SEARCH?34:16,action==Action.SEARCH?14:16,
+        super(0,0,action==Action.SEARCH?34:owner instanceof InventoryScreen?14:16,action==Action.SEARCH || owner instanceof InventoryScreen?14:16,
                 action==Action.SEARCH?Component.translatable("insight.open_search"):Component.empty(),
                 button->((InventoryActions)button).invoke(),DEFAULT_NARRATION);
         this.action=action;
@@ -93,8 +93,8 @@ final class InventoryActions extends Button {
         }
         if (creative) visible &= ((CreativeModeInventoryScreen)owner).isInventoryOpen();
         if (chest && player!=null && player.isCreative()) visible=false;
-        int offset=(action.ordinal()-1)*18;
-        setPosition(left+(creative?197:chest?178:119)+offset,top+(creative?20:chest?3:66));
+        int offset=(action.ordinal()-1)*(getWidth()+2);
+        setPosition(left+(creative?197:chest?178:125)+offset,top+(creative?20:chest?3:66));
         describe(chest);
         active=visible && (action!=Action.RUN || (!player.isSpectator() && player.containerMenu.getCarried().isEmpty()
                 && (chest?player.connection.hasChannel(SortInventory.Chest.TYPE):player.connection.hasChannel(SortInventory.TYPE))));
@@ -102,7 +102,7 @@ final class InventoryActions extends Button {
 
     @Override public void renderString(GuiGraphics g,Font font,int color) {
         if (action==Action.SEARCH) { super.renderString(g,font,color); return; }
-        int x=getX()+3,y=getY()+3;
+        int x=getX()+(getWidth()-10)/2,y=getY()+(getHeight()-10)/2;
         int ink=active?0xfff5f6ff:0xff888888;
         if (action==Action.RUN) {
             for (int i=0;i<3;i++) g.fill(x,y+1+i*3,x+10-i*2,y+3+i*3,ink);
