@@ -1,0 +1,112 @@
+package dev.xpotato.mc.insight.client;
+
+import dev.xpotato.mc.insight.Action;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+final class Selection {
+    private static Action.Preview preview;
+    private static int serial, request, start;
+    private static Item tool;
+    private static int slot;
+    private static BlockPos root;
+    private static boolean rendered, started;
+
+    static void clear() {
+        preview = null;
+        tool = null;
+        root = null;
+        request = 0;
+        rendered = started = false;
+    }
+
+    private static boolean ready(Minecraft mc) {
+        return mc.player!=null && mc.level!=null && mc.screen==null && mc.isWindowActive()
+                && !mc.options.hideGui && !mc.player.isShiftKeyDown();
+    }
+
+    private static void cancel(Minecraft mc) {
+        if (mc.player!=null && mc.player.connection.hasChannel(Action.TYPE))
+            PacketDistributor.sendToServer(new Action(0,BlockPos.ZERO,false));
+        clear();
+    }
+
+    private static boolean sameTool(Minecraft mc) {
+        return mc.player.getInventory().selected==slot && mc.player.getMainHandItem().is(tool);
+    }
+
+    static void tick(Minecraft mc) {
+        boolean press = PrincipiaClient.chain.consumeClick();
+        if (request!=0) {
+            if (press || !ready(mc) || (!started && (!sameTool(mc) || mc.player.tickCount-start>=100)))
+                cancel(mc);
+            return;
+        }
+        if (!press || !ready(mc) || !(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType()!=HitResult.Type.BLOCK || !mc.player.connection.hasChannel(Action.TYPE)) return;
+        if (++serial==0) serial++;
+        request = serial;
+        root = hit.getBlockPos();
+        tool = mc.player.getMainHandItem().getItem();
+        slot = mc.player.getInventory().selected;
+        start = mc.player.tickCount;
+        PacketDistributor.sendToServer(new Action(request,root,false));
+    }
+
+    static void receive(Action.Preview reply) {
+        if (request==0 || reply.id()!=request) return;
+        if (reply.targets().isEmpty()) {
+            var p = Minecraft.getInstance().player;
+            if (p!=null && preview==null) p.displayClientMessage(Component.translatable("insight.none"),true);
+            clear();
+        } else if (reply.targets().getFirst().equals(root)) preview = reply;
+    }
+
+    static void attack(LeftClickBlock e) {
+        if (!e.getEntity().level().isClientSide || request==0 || started || e.getAction()!=LeftClickBlock.Action.START) return;
+        var mc = Minecraft.getInstance();
+        if (!rendered || !ready(mc) || e.getEntity()!=mc.player || !sameTool(mc)
+                || mc.player.tickCount-start>=100 || !root.equals(e.getPos())) {
+            cancel(mc);
+            return;
+        }
+        started = true;
+        PacketDistributor.sendToServer(new Action(request,root,true));
+    }
+
+    static void render(RenderLevelStageEvent e) {
+        if (preview==null || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        var mc = Minecraft.getInstance();
+        if (!ready(mc)) return;
+        var camera = e.getCamera().getPosition();
+        var lines = mc.renderBuffers().bufferSource().getBuffer(RenderType.lines());
+        int i=0;
+        for (var pos : preview.targets()) {
+            boolean leaf = preview.logs()>0 && i>=preview.logs();
+            i++;
+            if (!mc.level.isLoaded(pos) || mc.level.isEmptyBlock(pos)) continue;
+            var box = new AABB(pos).inflate(0.003).move(-camera.x,-camera.y,-camera.z);
+            LevelRenderer.renderLineBox(e.getPoseStack(),lines,box,i==1 ? 1f : 0.2f,
+                    leaf ? 1f : 0.82f,i==1 ? 0.15f : leaf ? 0.4f : 1f,0.95f);
+            if (i==1) rendered=true;
+        }
+    }
+
+    static void hud(GuiGraphics g) {
+        var mc = Minecraft.getInstance();
+        if (preview==null || !ready(mc)) return;
+        var text = started ? Component.translatable("insight.working",PrincipiaClient.chain.getTranslatedKeyMessage())
+                : Component.translatable("insight.preview",preview.targets().size(),
+                        Math.max(0,(119-mc.player.tickCount+start)/20));
+        g.drawCenteredString(mc.font,text,g.guiWidth()/2,g.guiHeight()/2+18,0xffdc98);
+    }
+}

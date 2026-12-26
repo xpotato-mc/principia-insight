@@ -1,0 +1,9 @@
+plugins { id 'java-library' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets { contract { compileClasspath += sourceSets.main.output; runtimeClasspath += sourceSets.main.output } }
+tasks.register('contractTest', JavaExec) {
+    dependsOn contractClasses
+    classpath = sourceSets.contract.runtimeClasspath
+    mainClass = 'dev.xpotato.mc.PageScanTest'
+}
+check.dependsOn contractTest

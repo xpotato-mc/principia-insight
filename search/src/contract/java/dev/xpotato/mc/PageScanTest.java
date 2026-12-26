@@ -1,0 +1,28 @@
+package dev.xpotato.mc;
+
+import dev.xpotato.mc.insight.search.PageScan;
+import java.util.stream.IntStream;
+
+
+final class PageScanTest {
+    static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
+    public static void main(String[] args) {
+        var full = new PageScan<>(IntStream.range(0, 100000).iterator(), n -> true, 5);
+        expect(full.step(256, Long.MAX_VALUE) == 6 && full.hasNext() && !full.pending());
+        expect(full.step(256, Long.MAX_VALUE) == 0 && full.at(4) == 4);
+        full.next();
+        expect(full.count() == 1 && full.at(0) == 5 && full.step(256, Long.MAX_VALUE) == 5);
+        full.previous();
+        expect(full.page() == 0 && full.at(0) == 0 && full.step(256, Long.MAX_VALUE) == 0);
+        var sparse = new PageScan<>(IntStream.range(0, 100000).iterator(), n -> n == 99999, 5);
+        int checked = 0;
+        while (sparse.pending()) {
+            int n = sparse.step(256, 1_500_000);
+            expect(n > 0 && n <= 256);
+            checked += n;
+        }
+        expect(checked == 100000 && sparse.count() == 1 && sparse.at(0) == 99999 && !sparse.hasNext());
+        var empty = new PageScan<>(IntStream.empty().iterator(), n -> true, 5);
+        expect(!empty.pending() && empty.count() == 0 && empty.step(256, Long.MAX_VALUE) == 0);
+    }
+}

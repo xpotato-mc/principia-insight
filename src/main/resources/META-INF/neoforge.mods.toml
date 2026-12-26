@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="principia_insight"
+version="${modVersion}"
+displayName="Principia: Insight"
+description="Recipe lookup, inspection and optional survival utilities"
+[[dependencies.principia_insight]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.principia_insight]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.principia_insight]]
+modId="xpotato_core"
+type="optional"
+versionRange="[0.1.1-dev,0.2)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.principia_insight]]
+modId="xpotato_paper"
+type="optional"
+versionRange="[0.1.1-dev,0.2)"
+ordering="AFTER"
+side="BOTH"

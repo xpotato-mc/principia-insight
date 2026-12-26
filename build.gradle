@@ -1,0 +1,56 @@
+plugins { id 'net.neoforged.moddev' version '2.0.151' }
+group = 'dev.xpotato.mc'
+version = insight_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+evaluationDependsOn(':search')
+dependencies { implementation project(':search') }
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+neoForge {
+    version = neoforge_version
+    mods {
+        principia_insight {
+            sourceSet sourceSets.main
+            sourceSet project(':search').sourceSets.main
+        }
+        insight_tests {
+            sourceSet sourceSets.main
+            sourceSet project(':search').sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+    runs {
+        client { client(); loadedMods = [neoForge.mods.principia_insight] }
+        server { server(); programArgument '--nogui'; loadedMods = [neoForge.mods.principia_insight] }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('build/gametest')
+            loadedMods = [neoForge.mods.insight_tests]
+        }
+    }
+}
+processResources {
+    inputs.property('modVersion',version)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(modVersion: project.version) }
+}
+tasks.named('check') { dependsOn 'compileGameTestJava', ':search:contractTest' }
+jar {
+    archiveBaseName = "principia-insight-neoforge-${minecraft_version}"
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from project(':search').sourceSets.main.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+def testLog = file('build/gametest/logs/latest.log')
+tasks.named('runGameTestServer') {
+    doFirst { java.nio.file.Files.deleteIfExists(testLog.toPath()) }
+    doLast {
+        def log = testLog.getText('UTF-8')
+        if (!log.contains('XP_INSIGHT_OK') || !log.contains('required tests passed'))
+            throw new GradleException('Missing Insight GameTest results. See ' + testLog)
+    }
+}
