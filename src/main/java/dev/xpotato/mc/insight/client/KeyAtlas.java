@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -69,7 +70,7 @@ final class KeyAtlas extends Screen {
                     conflicts.add(k);
                     break;
                 }
-                if (KeyModifier.getKeyModifier(k)!=KeyModifier.NONE) modifiers.add(m);
+                if (KeyModifier.isKeyCodeModifier(k)) modifiers.add(m);
             }
             group.add(m);
             labels.put(m,owner(m)+"  /  "+Component.translatable(m.getName()).getString());
@@ -121,7 +122,8 @@ final class KeyAtlas extends Screen {
         next.active=offset+rows<size;
         back.setMessage(tr(moving==null?"back":"cancel"));
         accept.active=moving!=null && !selected.equals(InputConstants.UNKNOWN)
-                && status(selected)==0 && KeyModifier.getKeyModifier(selected)==KeyModifier.NONE;
+                && status(selected)==0 && !KeyModifier.isKeyCodeModifier(selected)
+                && !selected.equals(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_ESCAPE));
     }
     private void apply() {
         if (moving==null) return;
@@ -131,6 +133,8 @@ final class KeyAtlas extends Screen {
         moving.setKeyModifierAndCode(moving.getKeyModifier(),selected);
         KeyMapping.resetMapping();
         minecraft.options.save();
+        for (var child : parent.children())
+            if (child instanceof KeyBindsList list) list.resetMappingAndUpdateButtons();
         moving=null;
         scan();
         refresh();
@@ -178,8 +182,12 @@ final class KeyAtlas extends Screen {
             if (selected.equals(t.key) || over)
                 g.renderOutline(t.x,t.y,t.w,t.h,selected.equals(t.key)?0xffffda86:0xffeefaff);
             if (state>=2) g.fill(t.x+2,t.y+t.h-3,t.x+t.w-2,t.y+t.h-2,state==3?0xffff8694:0xffffce65);
-            String caption=font.width(t.name)<=t.w-1 ? t.name : font.plainSubstrByWidth(t.name,t.w-1);
-            g.drawCenteredString(font,caption,t.x+t.w/2,t.y+(t.h-8)/2,0xffffff);
+            float scale=Math.min(1F,(t.w-2F)/Math.max(1,font.width(t.name)));
+            g.pose().pushPose();
+            g.pose().translate(t.x+t.w/2F,t.y+t.h/2F,0);
+            g.pose().scale(scale,scale,1);
+            g.drawCenteredString(font,t.name,0,-4,0xffffff);
+            g.pose().popPose();
         }
         var entries=bindings(selected);
         var header=selected.equals(InputConstants.UNKNOWN)?tr("unbound"):selected.getDisplayName();
