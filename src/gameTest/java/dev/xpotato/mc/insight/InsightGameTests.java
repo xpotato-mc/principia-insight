@@ -123,12 +123,36 @@ public final class InsightGameTests {
         p.gameMode.destroyBlock(pos);
         advance.accept(40);
         h.assertTrue(level.isEmptyBlock(pos.above()) && !level.isEmptyBlock(pos.above(2)),"fixed selection");
+        var center=pos.above();
+        for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1)))
+            level.setBlock(cell,Blocks.STONE.defaultBlockState(),2);
         for (var material : new Item[]{Items.WOODEN_PICKAXE,Items.DIAMOND_PICKAXE}) {
             p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(material));
-            for (int i=0;i<4;i++) level.setBlockAndUpdate(pos.above(i),Blocks.STONE.defaultBlockState());
+            for (var face:net.minecraft.core.Direction.values()) {
+                var plane=Insight.select(p,46,center,face);
+                h.assertTrue(plane.targets().size()==(material==Items.DIAMOND_PICKAXE?9:5),"plane size "+face);
+                for (var cell:plane.targets()) {
+                    var v=cell.subtract(center);
+                    h.assertTrue(v.getX()*face.getStepX()+v.getY()*face.getStepY()+v.getZ()*face.getStepZ()==0,
+                            "stone depth "+face);
+                }
+            }
+        }
+        Insight.cancel(p);
+        for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1))) level.removeBlock(cell,false);
+        var home=p.position();
+        for (int delay:new int[]{39,40}) {
+            level.setBlock(pos,Blocks.STONE.defaultBlockState(),2);
+            level.setBlock(pos.above(),Blocks.STONE.defaultBlockState(),2);
             chain(p,pos);
-            advance.accept(100);
-            h.assertTrue(level.isEmptyBlock(pos.above(3))==(material==Items.DIAMOND_PICKAXE),"pick range");
+            advance.accept(2);
+            int before=p.getMainHandItem().getDamageValue();
+            p.setPos(home.x+9,home.y,home.z);
+            advance.accept(delay);
+            h.assertTrue(!level.isEmptyBlock(pos.above()) && p.getMainHandItem().getDamageValue()==before,"paused");
+            p.setPos(home.x,home.y,home.z);
+            advance.accept(30);
+            h.assertTrue(level.isEmptyBlock(pos.above())==(delay<40),"resume or timeout "+delay);
         }
         command.accept("dig true");
         var shovel = new ItemStack(Items.IRON_SHOVEL);

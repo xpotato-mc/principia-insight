@@ -42,6 +42,9 @@ public record Action(int id, BlockPos root, boolean confirm) implements CustomPa
     // No entity, loot or collision is created by the client.
     public record Part(BlockPos offset,BlockState state) {}
     public record Fall(BlockPos base, BlockState state, int height, Direction direction, boolean moving, List<Part> parts) implements CustomPacketPayload {
+        public Fall {
+            if (parts.size()>144) throw new IllegalArgumentException("Crown too large");
+        }
         public static Consumer<Fall> display = fall -> {};
         static final Type<Fall> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"fall_crown"));
         static final StreamCodec<FriendlyByteBuf,Fall> CODEC = StreamCodec.of((b,f) -> {

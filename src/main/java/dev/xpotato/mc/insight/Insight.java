@@ -84,16 +84,20 @@ public final class Insight {
         var hit = p.pick(Math.min(6,p.blockInteractionRange()),1,false);
         if (hit instanceof net.minecraft.world.phys.BlockHitResult block && hit.getType()==HitResult.Type.BLOCK
                 && block.getBlockPos().equals(a.root())) {
-            PacketDistributor.sendToPlayer(p,select(p,a.id(),a.root()));
+            PacketDistributor.sendToPlayer(p,select(p,a.id(),a.root(),block.getDirection()));
         } else PacketDistributor.sendToPlayer(p,new Action.Preview(a.id(),List.of(),0));
     }
 
     // Entry point for server-side integrations. Clients supply no list or block states.
     public static Action.Preview select(ServerPlayer p, int id, BlockPos root) {
-        return runtime.plan(p,id,root.immutable());
+        return select(p,id,root,p.getDirection());
     }
 
-    private Action.Preview plan(ServerPlayer p, int id, BlockPos root) {
+    public static Action.Preview select(ServerPlayer p,int id,BlockPos root,Direction face) {
+        return runtime.plan(p,id,root.immutable(),face.getAxis());
+    }
+
+    private Action.Preview plan(ServerPlayer p, int id, BlockPos root,Direction.Axis normal) {
         stop(p);
         var none = new Action.Preview(id,List.of(),0);
         var level = p.serverLevel();
@@ -102,7 +106,7 @@ public final class Insight {
         var state = level.getBlockState(root);
         var key = kind(state);
         if (key.isEmpty() || !enabled(p,key) || !suitable(p.getMainHandItem(),key)) return none;
-        var batch = new Batch(p,key,root,state,id);
+        var batch = new Batch(p,key,root,state,id,normal);
         if (!batch.accepts(p,root,state) || !batch.prepare(p)) return none;
         work.put(p,batch);
         return new Action.Preview(id,List.copyOf(batch.targets.keySet()),batch.height);
@@ -160,8 +164,12 @@ public final class Insight {
         NeoForge.EVENT_BUS.addListener((LeftClickBlock e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             var b = work.get(p);
-            if (b!=null && !b.running && b.confirmed && (e.getAction()==LeftClickBlock.Action.ABORT
-                    || e.getAction()==LeftClickBlock.Action.START && !b.root.equals(e.getPos()))) stop(p);
+            if (b==null || b.running || !b.confirmed) return;
+            if (e.getAction()==LeftClickBlock.Action.ABORT) b.interrupted=true;
+            if (e.getAction()==LeftClickBlock.Action.START) {
+                if (!b.root.equals(e.getPos())) stop(p);
+                else b.interrupted=false;
+            }
         });
         NeoForge.EVENT_BUS.addListener(this::commands);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::drops);
@@ -325,6 +333,9 @@ public final class Insight {
         final Set<BlockPos> seen = new HashSet<>();
         final Map<BlockPos,BlockState> targets = new LinkedHashMap<>();
         final int cap, reach, id, created;
+        final Direction.Axis normal;
+        int paused;
+        boolean interrupted;
         boolean confirmed, running;
         int confirmedAt;
         int broken = 1, stage, height;
@@ -346,7 +357,8 @@ public final class Insight {
             falling=null;
         }
 
-        Batch(ServerPlayer p, String key, BlockPos root, BlockState state, int id) {
+        Batch(ServerPlayer p, String key, BlockPos root, BlockState state, int id, Direction.Axis normal) {
+            this.normal=normal;
             this.id = id;
             created = p.tickCount;
             this.key = key;
@@ -361,7 +373,7 @@ public final class Insight {
             int size = switch (key) {
                 case "tree" -> 5+2*g;
                 case "dig" -> g<=2 ? 3+g : 2*g+1;
-                case "stone" -> 3+2*g;
+                case "stone" -> g<2 ? 5 : 9;
                 default -> Math.min(16,4<<g);
             };
             cap = Math.min(limit.get(),size);
@@ -432,7 +444,7 @@ public final class Insight {
                 if (!l.isLoaded(pos)) continue;
                 var state = l.getBlockState(pos);
                 if (tree) {
-                    if (!foliage(state) || !safe(p,pos)) continue;
+                    if (!foliage(state) || !safe(p,pos) || !state.canHarvestBlock(l,pos,p) || state.getDestroySpeed(l,pos)<0) continue;
                 } else if (!accepts(p,pos,state)) continue;
                 targets.put(pos,state);
                 expand(pos);
@@ -489,7 +501,7 @@ public final class Insight {
                         adjacent++;
                         if (next.getY()>=root.getY()+vertical) top=true;
                     } else if (kind(state).equals("tree")) {
-                        if (next.getY()<=root.getY() || targets.size()>=cap
+                        if (!state.is(original.getBlock()) || next.getY()<=root.getY() || targets.size()>=cap
                                 || !accepts(p,next,state)) return false;
                         targets.put(next,state);
                         pendingLogs.add(next);
@@ -513,6 +525,14 @@ public final class Insight {
                 for (int dy=-1;dy<=1;dy++)
                     for (int dx=-1;dx<=1;dx++)
                         for (int dz=-1;dz<=1;dz++) offer(pos.offset(dx,dy,dz));
+            } else if (key.equals("stone")) {
+                // Face-adjacent cells enter the queue first. Corners require a connected path.
+                for (var side:Direction.values()) {
+                    if (side.getAxis()==normal) continue;
+                    var next=pos.relative(side);
+                    if (Math.abs(next.getX()-root.getX())<=1 && Math.abs(next.getY()-root.getY())<=1
+                            && Math.abs(next.getZ()-root.getZ())<=1) offer(next);
+                }
             } else if (key.equals("dig")) {
                 for (var d : Direction.Plane.HORIZONTAL) offer(pos.relative(d));
             } else for (var d : Direction.values()) offer(pos.relative(d));
@@ -538,7 +558,10 @@ public final class Insight {
             }
             var pos = pending;
             var state = targets.get(pos);
-            if (!l.isLoaded(pos) || l.getBlockState(pos)!=state || !accepts(p,pos,state) || !equip(p)) return false;
+            if (!l.isLoaded(pos) || l.getBlockState(pos)!=state) return false;
+            if (!pos.closerToCenterThan(p.position(),reach)) return pause(p);
+            resume(p);
+            if (!accepts(p,pos,state) || !equip(p)) return false;
             float speed = state.getDestroyProgress(p,l,pos);
             if (!(speed>0)) return false;
             int duration = Math.max(4,(int)Math.ceil(1.0/speed));
@@ -569,7 +592,11 @@ public final class Insight {
             if (broken<height) {
                 if (height>limit.get()) return false;
                 for (int n=0;n<4 && broken<height;n++) {
-                    var pos = queue.remove();
+                    var pos = queue.peek();
+                    if (!l.isLoaded(pos)) return false;
+                    if (!pos.closerToCenterThan(p.position(),reach)) return pause(p);
+                    resume(p);
+                    queue.remove();
                     var expected=targets.get(pos);
                     if (!valid(p) || !accepts(p,pos,expected) || l.getBlockState(pos)!=expected
                             || !equip(p) || !p.gameMode.destroyBlock(pos) || l.getBlockState(pos).is(expected.getBlock())) return false;
@@ -584,14 +611,20 @@ public final class Insight {
                 return true;
             }
             // Recheck actual support after cutting, independent of scheduled distance updates.
-            if (++stage==1) {
+            if (++stage==1 || paused>0) {
                 var supported=new Canopy(l,List.of()).supported(queue);
                 queue.removeIf(supported::contains);
             }
             int first=crown.size();
             int attempts = 0;
             for (int i=0;i<64 && !queue.isEmpty() && attempts<6;i++) {
-                var pos = queue.remove();
+                var pos = queue.peek();
+                if (l.isLoaded(pos) && !pos.closerToCenterThan(p.position(),reach)) {
+                    if (crown.size()>first) broadcast(l,false,crown.subList(first,crown.size()));
+                    return pause(p);
+                }
+                resume(p);
+                queue.remove();
                 if (!l.isLoaded(pos)) continue;
                 var s = l.getBlockState(pos);
                 if (!s.is(targets.get(pos).getBlock()) || !foliage(s)
@@ -630,8 +663,26 @@ public final class Insight {
             return allowed(p) && l.isLoaded(root) && !l.getBlockState(root).is(original.getBlock());
         }
 
+        boolean pause(ServerPlayer p) {
+            if (++paused==1) p.displayClientMessage(Component.translatable("insight.paused"),true);
+            if (paused<40) return true;
+            p.displayClientMessage(Component.translatable("insight.timeout"),true);
+            return false;
+        }
+
+        void resume(ServerPlayer p) {
+            if (paused>0) p.displayClientMessage(Component.translatable("insight.resumed"),true);
+            paused=0;
+        }
+
         boolean step(ServerPlayer p) {
-            if (!running) return waiting(p);
+            if (!running) {
+                if (!fresh(p) || !p.serverLevel().isLoaded(root)
+                        || p.serverLevel().getBlockState(root)!=original || underfoot(p,root)) return false;
+                if (interrupted || !p.canInteractWithBlock(root,0)) return pause(p);
+                resume(p);
+                return true;
+            }
             return valid(p) && (tree ? fell(p) : broken<limit.get() && mine(p));
         }
     }

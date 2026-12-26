@@ -1,4 +1,7 @@
 {
+  "insight.paused": "Paused | Return within 2 seconds",
+  "insight.timeout": "Chain timed out",
+  "insight.resumed": "Chain resumed",
   "insight.world": "World settings",
   "insight.locked": "Lock",
   "insight.waiting": "Checking settings…",
@@ -26,8 +29,8 @@
   "insight.back": "Back",
   "insight.block.on": "Blocks ON",
   "insight.block.off": "Blocks OFF",
-  "insight.mob.on": "Mob health ON",
-  "insight.mob.off": "Mob health OFF",
+  "insight.mob.on": "Mob HUD ON",
+  "insight.mob.off": "Mob HUD OFF",
   "insight.ore": "Ore mining",
   "insight.tree": "Tree felling",
   "insight.pickup": "Item pickup",
