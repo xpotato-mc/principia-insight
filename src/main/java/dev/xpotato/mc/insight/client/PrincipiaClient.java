@@ -38,7 +38,7 @@ public final class PrincipiaClient {
     // Keep the original translation key so existing options.txt mappings still work.
     private static KeyMapping guide, sort;
     static KeyMapping chain;
-    static ModConfigSpec.BooleanValue mobHud, blockHud;
+    static ModConfigSpec.BooleanValue mobHud, blockHud, jis;
     static ModConfigSpec.ConfigValue<List<? extends String>> stars, history;
     static final boolean CORE = ModList.get().isLoaded("xpotato_core");
     static final boolean PAPER = ModList.get().isLoaded("xpotato_paper");
@@ -61,11 +61,14 @@ public final class PrincipiaClient {
         var config = new ModConfigSpec.Builder();
         var mods = ModList.get();
         boolean clear = !mods.isLoaded("jade") && !mods.isLoaded("wthit") && !mods.isLoaded("theoneprobe");
+        jis = config.define("jisKeyboard", false);
         mobHud = config.define("showMobHud", clear);
         blockHud = config.define("showBlockHud", clear);
         stars = config.defineListAllowEmpty("favorites", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 256);
         history = config.defineListAllowEmpty("history", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 128);
         container.registerConfig(ModConfig.Type.CLIENT, config.build());
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                () -> (mod, parent) -> new InsightSettings(parent));
         bus.addListener((RegisterKeyMappingsEvent e) -> {
             guide = new KeyMapping("key.xpotato_paper.guide", KeyConflictContext.IN_GAME,
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.principia");

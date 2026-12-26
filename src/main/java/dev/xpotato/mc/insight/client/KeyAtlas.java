@@ -42,7 +42,14 @@ final class KeyAtlas extends Screen {
     private boolean extra, plain;
     private int left,span,top,rows,offset;
     private Button accept,back,prev,next,modifier;
-    private KeyAtlas(Screen parent) { super(tr("title")); this.parent=parent; }
+    static Component layoutName() {
+        return tr(PrincipiaClient.jis.get() ? "jis" : "us");
+    }
+    static void switchLayout() {
+        PrincipiaClient.jis.set(!PrincipiaClient.jis.get());
+        PrincipiaClient.jis.save();
+    }
+    KeyAtlas(Screen parent) { super(tr("title")); this.parent=parent; }
 
     private String owner(KeyMapping m) {
         if (m==PrincipiaClient.chain || m==PrincipiaClient.guideKey() || m.getName().equals("key.principia_insight.sort"))
@@ -99,11 +106,12 @@ final class KeyAtlas extends Screen {
         top=36+6*pitch+18;
         rows=Math.max(1,(height-26-top)/19);
         tiles.clear();
-        for (var cap : KeyLayout.page(extra)) {
+        button(left+span-63,1,63,layoutName(),() -> {switchLayout(); rebuildWidgets();});
+        for (var cap : KeyLayout.page(extra,PrincipiaClient.jis.get())) {
             int x=cap.x()*span/76;
             int n=cap.code();
-            Key k=n<0 ? InputConstants.Type.MOUSE.getOrCreate(-1-n) : InputConstants.Type.KEYSYM.getOrCreate(n);
-            tiles.add(new Tile(k,n==92 ? "\\" : cap.label(),left+x,36+cap.y()*pitch,
+            Key k=n==0 ? null : n<0 ? InputConstants.Type.MOUSE.getOrCreate(-1-n) : InputConstants.Type.KEYSYM.getOrCreate(n);
+            tiles.add(new Tile(k,cap.label(),left+x,36+cap.y()*pitch,
                     (cap.x()+cap.w())*span/76-x-1,pitch*cap.h()-1));
         }
         int mouse=left+62*span/76;
@@ -155,7 +163,7 @@ final class KeyAtlas extends Screen {
     }
     @Override public boolean mouseClicked(double x,double y,int b) {
         if (b!=0) { select(InputConstants.Type.MOUSE.getOrCreate(b)); return true; }
-        for (var tile:tiles) if (tile.inside(x,y)) { select(tile.key); return true; }
+        for (var tile:tiles) if (tile.inside(x,y)) { if (tile.key!=null) select(tile.key); return true; }
         if (moving==null && x>=left && x<left+span && y>=top && y<top+19*rows) {
             int i=offset+(int)(y-top)/19;
             if (i<bindings(selected).size()) { moving=bindings(selected).get(i); plain=false; refresh(); return true; }
@@ -168,7 +176,7 @@ final class KeyAtlas extends Screen {
     }
     @Override public void render(GuiGraphics g,int mx,int my,float dt) {
         super.render(g,mx,my,dt);
-        g.drawString(font,fit(moving==null ? title.getString() : tr("move",labels.get(moving)).getString(),span),left,5,0xffdc98);
+        g.drawString(font,fit(moving==null ? title.getString() : tr("move",labels.get(moving)).getString(),span-68),left,5,0xffdc98);
         for (int i=0;i<4;i++) {
             int x=left+i*span/4;
             g.fill(x,19,x+10,29,0xff000000|COLORS[i]);
@@ -179,10 +187,10 @@ final class KeyAtlas extends Screen {
         if (!modifier.visible) g.drawCenteredString(font,tr("mouse"),mouse+(left+span-mouse)/2,top-40,0xb7c6d9);
         Tile hover=null;
         for (var t : tiles) {
-            int state=status(t.key);
+            int state=t.key==null ? -1 : status(t.key);
             boolean over=t.inside(mx,my);
             if (over) hover=t;
-            g.fill(t.x,t.y,t.x+t.w,t.y+t.h,0xff000000|COLORS[state]);
+            g.fill(t.x,t.y,t.x+t.w,t.y+t.h,state<0 ? 0xff44464c : 0xff000000|COLORS[state]);
             if (selected.equals(t.key) || over)
                 g.renderOutline(t.x,t.y,t.w,t.h,selected.equals(t.key)?0xffffda86:0xffeefaff);
             if (state>=2) g.fill(t.x+2,t.y+t.h-3,t.x+t.w-2,t.y+t.h-2,state==3?0xffff8694:0xffffce65);
@@ -210,7 +218,9 @@ final class KeyAtlas extends Screen {
             g.drawString(font,fit(labels.get(m),span-font.width(key)-16),left+5,y+5,0xf5f7fa);
             g.drawString(font,key,left+span-font.width(key)-5,y+5,0xffda86);
         }
-        if (hover!=null) {
+        if (hover!=null && hover.key==null) {
+            g.renderTooltip(font,tr("ime"),mx,my);
+        } else if (hover!=null) {
             var list=bindings(hover.key);
             var lines=new ArrayList<Component>();
             lines.add(hover.key.getDisplayName().copy().append("  ").append(tr(STATUS[status(hover.key)])));

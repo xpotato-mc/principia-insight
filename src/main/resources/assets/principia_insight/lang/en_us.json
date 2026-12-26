@@ -67,5 +67,8 @@
   "insight.keys.choose": "Select a free non-modifier key or mouse button",
   "insight.keys.keep": "Keep",
   "insight.keys.plain": "Plain",
-  "insight.keys.warn": "Keep %s (modifier may still conflict)"
+  "insight.keys.warn": "Keep %s (modifier may still conflict)",
+  "insight.keys.jis": "JIS",
+  "insight.keys.us": "US",
+  "insight.keys.ime": "OS/IME key. Press it to check input."
 }

@@ -108,7 +108,7 @@ final class RecipeBrowser extends Screen {
         button(166,154,65,Component.translatable("insight.history"),() -> {
             remember(); minecraft.setScreen(new InsightSettings(this,true));
         });
-        button(234,154,65,Component.translatable("insight.settings"),() -> minecraft.setScreen(new InsightSettings(this,false)));
+        button(234,154,65,Component.translatable("insight.settings"),() -> minecraft.setScreen(new InsightSettings(this)));
         less = button(166,132,20,Component.literal("-"),() -> batches = Math.max(1,batches-1));
         more = button(225,132,20,Component.literal("+"),() -> batches = Math.min(64,batches+1));
         reset();

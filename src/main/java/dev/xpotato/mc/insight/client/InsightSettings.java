@@ -7,18 +7,23 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class InsightSettings extends Screen {
-    private final RecipeBrowser parent;
+    private final Screen parent;
     private final boolean history;
     private int start;
+    @Override public void added() {
+        if (!history && !children().isEmpty()) rebuildWidgets();
+    }
 
-    InsightSettings(RecipeBrowser parent, boolean history) {
+    InsightSettings(Screen parent) { this(parent,false); }
+
+    InsightSettings(Screen parent, boolean history) {
         super(text(history ? "history" : "settings"));
         this.parent = parent;
         this.history = history;
     }
 
     private static Component text(String key) { return Component.translatable("insight." + key); }
-    @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean isPauseScreen() { return !(parent instanceof RecipeBrowser); }
     @Override public void onClose() { minecraft.setScreen(parent); }
 
     private void button(int x, int y, int w, Component label, Runnable action) {
@@ -39,7 +44,7 @@ final class InsightSettings extends Screen {
             for (int i = start; i < Math.min(start+5,recent.size()); i++) {
                 String value = recent.get(i);
                 button(-138,-56+20*(i-start),276,Component.literal(font.plainSubstrByWidth(value,260)),
-                        () -> { parent.search(value); onClose(); });
+                        () -> { if (parent instanceof RecipeBrowser browser) browser.search(value); onClose(); });
             }
             if (start > 0) button(-138,55,42,Component.literal("<"), () -> { start -= 5; rebuildWidgets(); });
             if (start+5 < recent.size()) button(96,55,42,Component.literal(">"), () -> { start += 5; rebuildWidgets(); });
@@ -50,6 +55,8 @@ final class InsightSettings extends Screen {
                 rebuildWidgets();
             });
         } else {
+            button(-139,55,90,text("keys.open"),() -> minecraft.setScreen(new KeyAtlas(this)));
+            button(-45,55,90,KeyAtlas.layoutName(),() -> { KeyAtlas.switchLayout(); rebuildWidgets(); });
             toggle(-139,"block",PrincipiaClient.blockHud);
             toggle(3,"mob",PrincipiaClient.mobHud);
             var connection = minecraft.getConnection();
@@ -63,7 +70,7 @@ final class InsightSettings extends Screen {
                 }
             }
         }
-        button(history ? -7 : -50,55,98,text("back"),this::onClose);
+        button(history ? -7 : 49,55,history ? 98 : 90,text("back"),this::onClose);
     }
 
     private void send(String args) {

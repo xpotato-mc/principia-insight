@@ -3,7 +3,7 @@ package dev.xpotato.mc.insight.search;
 import java.util.ArrayList;
 import java.util.List;
 
-/** GLFW key numbers. Mouse buttons use -1 through -8. Coordinates are quarter units. */
+/** GLFW key numbers. Mouse buttons use -1 through -8. Code 0 is display-only. Coordinates are quarter units. */
 public final class KeyLayout {
     public record Cap(int code, String label, int x, int y, int w, int h) {}
     private final List<Cap> caps = new ArrayList<>();
@@ -20,15 +20,23 @@ public final class KeyLayout {
         }
     }
 
-    public static List<Cap> page(boolean extra) {
+    public static List<Cap> page(boolean extra, boolean jis) {
         var board = new KeyLayout();
         if (!extra) {
             board.row(0,0,"256:Esc:6 290:F1 291:F2 292:F3 293:F4 _:_:2 294:F5 295:F6 296:F7 297:F8 _:_:2 298:F9 299:F10 300:F11 301:F12");
-            board.row(0,1,"96:` 1 2 3 4 5 6 7 8 9 0 - = 259:Back:8");
-            board.row(0,2,"258:Tab:6 Q W E R T Y U I O P [ ] 92:BS:6");
-            board.row(0,3,"280:Caps:7 A S D F G H J K L ; ' 257:Enter:9");
-            board.row(0,4,"340:Shift:9 Z X C V B N M , . / 344:Shift:11");
-            board.row(0,5,"341:Ctrl:6 343:Win:5 342:Alt:5 32:Space:22 346:Alt:5 347:Win:5 348:Menu:6 345:Ctrl:6");
+            if (jis) {
+                board.row(0,1,"96:半/全 1 2 3 4 5 6 7 8 9 0 - 61:^ 0:¥ 259:BS");
+                board.row(0,2,"258:Tab:6 Q W E R T Y U I O P 91:@ 93:[ 257:Enter:6:2");
+                board.row(0,3,"280:英数:6 A S D F G H J K L ; 39:： 92:]");
+                board.row(0,4,"340:Shift:9 Z X C V B N M , . / 0:ろ 344:Shift:7");
+                board.row(0,5,"341:Ctrl:6 343:Win:5 342:Alt:5 0:無変換:6 32:Space:10 0:変換:5 0:かな:5 346:Alt:4 347:Win:4 348:Menu:5 345:Ctrl:5");
+            } else {
+                board.row(0,1,"96:` 1 2 3 4 5 6 7 8 9 0 - = 259:Back:8");
+                board.row(0,2,"258:Tab:6 Q W E R T Y U I O P [ ] 92:\\:6");
+                board.row(0,3,"280:Caps:7 A S D F G H J K L ; ' 257:Enter:9");
+                board.row(0,4,"340:Shift:9 Z X C V B N M , . / 344:Shift:11");
+                board.row(0,5,"341:Ctrl:6 343:Win:5 342:Alt:5 32:Space:22 346:Alt:5 347:Win:5 348:Menu:6 345:Ctrl:6");
+            }
         } else {
             board.row(0,0,"283:Prt:6 281:Scr:6 284:Pause:7");
             board.row(0,1,"260:Ins:6 268:Home:6 266:PgUp:7");
