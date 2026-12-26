@@ -254,13 +254,19 @@ public final class InsightGameTests {
         var wideAxe=new ItemStack(Items.DIAMOND_AXE);
         p.setItemInHand(InteractionHand.MAIN_HAND,wideAxe);
         var bases=java.util.List.of(pos,pos.east(),pos.south(),pos.east().south());
+        var expectedTree=new java.util.HashSet<BlockPos>();
         for (var base:bases) {
             level.setBlock(base.below(),Blocks.PODZOL.defaultBlockState(),2);
-            for (int i=0;i<(base.equals(pos)?25:24);i++)
+            for (int i=0;i<(base.equals(pos)?25:24);i++) {
+                expectedTree.add(base.above(i));
                 level.setBlock(base.above(i),Blocks.SPRUCE_LOG.defaultBlockState(),2);
+            }
         }
         for (var cell:BlockPos.betweenClosed(pos.offset(-3,21,-3),pos.offset(4,25,4)))
-            if (level.isEmptyBlock(cell)) level.setBlock(cell,Blocks.SPRUCE_LEAVES.defaultBlockState(),2);
+            if (level.isEmptyBlock(cell)) {
+                expectedTree.add(cell.immutable());
+                level.setBlock(cell,Blocks.SPRUCE_LEAVES.defaultBlockState(),2);
+            }
         var beam=pos.west().above(3);
         level.setBlock(beam,Blocks.SPRUCE_PLANKS.defaultBlockState(),2);
         h.assertTrue(Insight.select(p,80,pos).targets().isEmpty(),"reject a 2x2 building");
@@ -271,7 +277,7 @@ public final class InsightGameTests {
         level.removeBlock(adjacent,false);
         for (var base:bases) {
             var giant=Insight.select(p,82,base);
-            h.assertTrue(giant.logs()==97 && giant.targets().size()==400 && giant.targets().getFirst().equals(base),
+            h.assertTrue(giant.logs()==97 && giant.targets().size()==expectedTree.size() && expectedTree.containsAll(giant.targets()) && giant.targets().getFirst().equals(base),
                     "tapered spruce from "+base+" logs="+giant.logs()+" total="+giant.targets().size());
             var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             try {
@@ -286,8 +292,7 @@ public final class InsightGameTests {
         chain(p,pos.east().south());
         p.setPos(home.x+16,home.y,home.z);
         advance.accept(95);
-        h.assertTrue(wideAxe.getDamageValue()==97 && level.isEmptyBlock(pos.above(25))
-                && level.isEmptyBlock(pos) && level.isEmptyBlock(pos.east().above(23)),"giant felling from afar");
+        h.assertTrue(wideAxe.getDamageValue()==97 && expectedTree.stream().allMatch(level::isEmptyBlock),"giant felling from afar");
         p.setPos(home.x,home.y,home.z);
         var worn = new ItemStack(Items.DIAMOND_PICKAXE);
         var spare = new ItemStack(Items.DIAMOND_PICKAXE);
