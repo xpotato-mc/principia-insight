@@ -28,6 +28,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
@@ -67,8 +68,8 @@ public final class PrincipiaClient {
         stars = config.defineListAllowEmpty("favorites", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 256);
         history = config.defineListAllowEmpty("history", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 128);
         container.registerConfig(ModConfig.Type.CLIENT, config.build());
-        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
-                () -> (mod, parent) -> new InsightSettings(parent));
+        IConfigScreenFactory settings = (mod, parent) -> new InsightSettings(parent);
+        container.registerExtensionPoint(IConfigScreenFactory.class, settings);
         bus.addListener((RegisterKeyMappingsEvent e) -> {
             guide = new KeyMapping("key.xpotato_paper.guide", KeyConflictContext.IN_GAME,
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.principia");
