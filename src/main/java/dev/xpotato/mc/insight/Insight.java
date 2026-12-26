@@ -186,7 +186,7 @@ public final class Insight {
     }
 
     private void sendFlags(ServerPlayer p) {
-        if (!p.connection.hasChannel(Inspection.Flags.TYPE)) return;
+        if (p.connection==null || !p.connection.getConnection().isConnected() || !p.connection.hasChannel(Inspection.Flags.TYPE)) return;
         int permitted=0,active=0;
         for (int i=0;i<Inspection.KEYS.size();i++) {
             String key=Inspection.KEYS.get(i);
@@ -267,7 +267,7 @@ public final class Insight {
                 && batch.original==event.getState() && batch.tool.is(event.getTool().getItem())
                 && !underfoot(p,batch.root) && p.canInteractWithBlock(batch.root,0)) {
             batch.running=true;
-            if (p.connection!=null && p.connection.hasChannel(Action.Preview.TYPE))
+            if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
                 PacketDistributor.sendToPlayer(p,new Action.Preview(batch.id,List.of(batch.root),0));
         } else stop(p);
     }
@@ -351,7 +351,8 @@ public final class Insight {
         void broadcast(ServerLevel level,boolean moving,List<Action.Part> leaves) {
             var fall=new Action.Fall(root,original,vertical,falling,moving,List.copyOf(leaves));
             for (var viewer:level.players())
-                if (root.closerToCenterThan(viewer.position(),48) && viewer.connection.hasChannel(Action.Fall.TYPE))
+                if (root.closerToCenterThan(viewer.position(),48) && viewer.connection!=null
+                        && viewer.connection.getConnection().isConnected() && viewer.connection.hasChannel(Action.Fall.TYPE))
                     PacketDistributor.sendToPlayer(viewer,fall);
         }
 
