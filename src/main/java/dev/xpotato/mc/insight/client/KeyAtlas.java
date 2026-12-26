@@ -23,7 +23,7 @@ final class KeyAtlas extends Screen {
     static void attach(ScreenEvent.Init.Post event) {
         if (event.getScreen() instanceof KeyBindsScreen parent) {
             event.addListener(Button.builder(tr("open"), b -> net.minecraft.client.Minecraft.getInstance()
-                    .setScreen(new KeyAtlas(parent))).bounds(parent.width-79,4,74,18).build());
+                    .setScreen(new KeyAtlas(parent))).bounds(5,4,74,18).build());
         }
     }
 
@@ -39,9 +39,9 @@ final class KeyAtlas extends Screen {
     private final List<Tile> tiles = new ArrayList<>();
     private Key selected = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_W);
     private KeyMapping moving;
-    private boolean extra;
+    private boolean extra, plain;
     private int left,span,top,rows,offset;
-    private Button accept,back,prev,next;
+    private Button accept,back,prev,next,modifier;
     private KeyAtlas(Screen parent) { super(tr("title")); this.parent=parent; }
 
     private String owner(KeyMapping m) {
@@ -106,6 +106,8 @@ final class KeyAtlas extends Screen {
             tiles.add(new Tile(k,n==92 ? "\\" : cap.label(),left+x,36+cap.y()*pitch,
                     (cap.x()+cap.w())*span/76-x-1,pitch*cap.h()-1));
         }
+        int mouse=left+62*span/76;
+        modifier=button(mouse,top-44,left+span-mouse,tr("keep"),() -> { plain=!plain; refresh(); });
         int y=height-22;
         button(left,y,66,tr(extra?"main":"pad"),() -> {extra=!extra; rebuildWidgets();});
         button(left+68,y,63,tr("unbound"),() -> select(InputConstants.UNKNOWN));
@@ -120,6 +122,8 @@ final class KeyAtlas extends Screen {
         offset=Math.max(0,Math.min(offset,Math.max(0,(size-1)/rows*rows)));
         prev.active=offset>0;
         next.active=offset+rows<size;
+        modifier.visible=moving!=null && moving.getKeyModifier()!=KeyModifier.NONE;
+        modifier.setMessage(tr(plain?"plain":"keep"));
         back.setMessage(tr(moving==null?"back":"cancel"));
         accept.active=moving!=null && !selected.equals(InputConstants.UNKNOWN)
                 && status(selected)==0 && !KeyModifier.isKeyCodeModifier(selected)
@@ -130,7 +134,7 @@ final class KeyAtlas extends Screen {
         scan();
         refresh();
         if (!accept.active) return;
-        moving.setKeyModifierAndCode(moving.getKeyModifier(),selected);
+        moving.setKeyModifierAndCode(plain?KeyModifier.NONE:moving.getKeyModifier(),selected);
         KeyMapping.resetMapping();
         minecraft.options.save();
         for (var child : parent.children())
@@ -154,7 +158,7 @@ final class KeyAtlas extends Screen {
         for (var tile:tiles) if (tile.inside(x,y)) { select(tile.key); return true; }
         if (moving==null && x>=left && x<left+span && y>=top && y<top+19*rows) {
             int i=offset+(int)(y-top)/19;
-            if (i<bindings(selected).size()) { moving=bindings(selected).get(i); refresh(); return true; }
+            if (i<bindings(selected).size()) { moving=bindings(selected).get(i); plain=false; refresh(); return true; }
         }
         return super.mouseClicked(x,y,b);
     }
@@ -171,8 +175,8 @@ final class KeyAtlas extends Screen {
             g.drawString(font,tr(STATUS[i]),x+13,20,0xe6eff7);
         }
         int mouse=left+62*span/76;
-        g.fill(mouse-2,34,left+span+1,top-23,0xff141d29);
-        g.drawCenteredString(font,tr("mouse"),mouse+(left+span-mouse)/2,top-40,0xb7c6d9);
+        g.fill(mouse-2,34,left+span+1,modifier.visible?top-45:top-23,0xff141d29);
+        if (!modifier.visible) g.drawCenteredString(font,tr("mouse"),mouse+(left+span-mouse)/2,top-40,0xb7c6d9);
         Tile hover=null;
         for (var t : tiles) {
             int state=status(t.key);
@@ -192,6 +196,8 @@ final class KeyAtlas extends Screen {
         var entries=bindings(selected);
         var header=selected.equals(InputConstants.UNKNOWN)?tr("unbound"):selected.getDisplayName();
         var prompt=tr(moving==null?"pick":accept.active?"ready":"choose");
+        if (modifier.visible && !plain && accept.active)
+            prompt=tr("warn",moving.getKeyModifier().name());
         g.drawString(font,fit(header.getString()+"   "+entries.size()+"   /   "+prompt.getString(),span),left,top-13,0xbfe1f4);
         KeyMapping detail=null;
         for (int i=0;i<rows && offset+i<entries.size();i++) {

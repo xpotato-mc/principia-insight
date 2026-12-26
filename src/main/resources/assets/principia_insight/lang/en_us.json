@@ -63,6 +63,9 @@
   "insight.keys.cancel": "Cancel",
   "insight.keys.move": "Moving  %s",
   "insight.keys.pick": "Click an action to move it",
-  "insight.keys.ready": "Apply to move, keeping modifiers",
-  "insight.keys.choose": "Select a free non-modifier key or mouse button"
+  "insight.keys.ready": "Apply to move",
+  "insight.keys.choose": "Select a free non-modifier key or mouse button",
+  "insight.keys.keep": "Keep",
+  "insight.keys.plain": "Plain",
+  "insight.keys.warn": "Keep %s (modifier may still conflict)"
 }

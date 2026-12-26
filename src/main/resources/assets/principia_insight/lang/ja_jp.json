@@ -63,6 +63,9 @@
   "insight.keys.cancel": "中止",
   "insight.keys.move": "変更中  %s",
   "insight.keys.pick": "下の操作を選んで移動",
-  "insight.keys.ready": "適用で変更（修飾キーは維持）",
-  "insight.keys.choose": "空いている通常キーかマウスボタンを選択"
+  "insight.keys.ready": "適用で変更",
+  "insight.keys.choose": "空いている通常キーかマウスボタンを選択",
+  "insight.keys.keep": "修飾維持",
+  "insight.keys.plain": "修飾なし",
+  "insight.keys.warn": "%s 維持・修飾キーの競合が残る場合あり"
 }
