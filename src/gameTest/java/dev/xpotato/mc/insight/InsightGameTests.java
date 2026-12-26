@@ -21,6 +21,23 @@ public final class InsightGameTests {
     @GameTest(templateNamespace="minecraft", template="bastion/mobs/empty")
     public static void utilities(GameTestHelper h) {
         var level = h.getLevel();
+        var sorter = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SortTest"));
+        var bag = sorter.getInventory();
+        var named = new ItemStack(Items.APPLE,2);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("A"));
+        bag.setItem(0,new ItemStack(Items.APPLE,3));
+        bag.setItem(9,new ItemStack(Items.STONE));
+        bag.setItem(16,new ItemStack(Items.APPLE,60));
+        bag.setItem(19,named);
+        bag.setItem(35,new ItemStack(Items.APPLE,6));
+        sorter.inventoryMenu.setCarried(new ItemStack(Items.STICK));
+        h.assertTrue(!SortInventory.apply(sorter) && bag.getItem(9).is(Items.STONE),"cursor blocks sorting");
+        sorter.inventoryMenu.setCarried(ItemStack.EMPTY);
+        h.assertTrue(SortInventory.apply(sorter) && bag.getItem(0).getCount()==3
+                && bag.getItem(9).is(Items.APPLE) && bag.getItem(9).getCount()==64
+                && ItemStack.matches(bag.getItem(10),named) && bag.getItem(11).getCount()==2
+                && bag.getItem(12).is(Items.STONE) && bag.getItem(35).isEmpty()
+                && !SortInventory.apply(sorter),"sort, merge, preserve components, idempotence");
         var pos = h.absolutePos(new BlockPos(0, 1, 0));
         var p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "InsightTest"));
         p.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);

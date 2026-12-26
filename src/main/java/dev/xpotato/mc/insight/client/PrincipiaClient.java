@@ -1,5 +1,8 @@
 package dev.xpotato.mc.insight.client;
 
+import dev.xpotato.mc.insight.SortInventory;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +36,7 @@ import org.lwjgl.glfw.GLFW;
 @Mod(value = "principia_insight", dist = Dist.CLIENT)
 public final class PrincipiaClient {
     // Keep the original translation key so existing options.txt mappings still work.
-    private static KeyMapping guide;
+    private static KeyMapping guide, sort;
     static KeyMapping chain;
     static ModConfigSpec.BooleanValue mobHud, blockHud;
     static ModConfigSpec.ConfigValue<List<? extends String>> stars, history;
@@ -70,10 +73,21 @@ public final class PrincipiaClient {
             chain = new KeyMapping("key.principia_insight.chain", KeyConflictContext.IN_GAME,
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, "key.categories.principia");
             e.register(chain);
+            sort = new KeyMapping("key.principia_insight.sort", KeyConflictContext.GUI,
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.principia");
+            e.register(sort);
             if (PAPER) PaperBridge.connect(guide);
         });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath("principia_insight", "mob"), (g, dt) -> render(g)));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Post event) -> {
+            if (!(event.getScreen() instanceof InventoryScreen screen) || screen.getRecipeBookComponent().isVisible()
+                    || !sort.isActiveAndMatches(InputConstants.getKey(event.getKeyCode(),event.getScanCode()))) return;
+            var player = Minecraft.getInstance().player;
+            if (player!=null && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
+                    && player.connection.hasChannel(SortInventory.TYPE))
+                PacketDistributor.sendToServer(new SortInventory());
+        });
         NeoForge.EVENT_BUS.addListener(PrincipiaClient::tick);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;

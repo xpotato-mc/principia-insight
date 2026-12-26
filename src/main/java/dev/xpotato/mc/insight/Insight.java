@@ -54,6 +54,16 @@ public final class Insight {
 
     private final Map<ServerPlayer,Integer> requests = new WeakHashMap<>();
     private static Insight runtime;
+    private final Map<ServerPlayer,Integer> lastSort = new WeakHashMap<>();
+    private final ModConfigSpec.BooleanValue sortEnabled;
+
+    private void sort(ServerPlayer player) {
+        if (!sortEnabled.get() || work.containsKey(player)) return;
+        Integer last = lastSort.get(player);
+        if (last!=null && player.tickCount-last<5) return;
+        lastSort.put(player, player.tickCount);
+        SortInventory.apply(player);
+    }
 
     private void handle(ServerPlayer p, Action a) {
         if (a.id()==0) { stop(p); return; }
@@ -111,6 +121,7 @@ public final class Insight {
         runtime = this;
         Placed.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player()))
                 .playToServer(Action.TYPE, Action.CODEC, (a,c) -> handle((ServerPlayer)c.player(),a))
                 .playToClient(Action.Preview.TYPE, Action.Preview.CODEC, (f,c) -> Action.Preview.display.accept(f))
                 .playToClient(Action.Fall.TYPE, Action.Fall.CODEC, (f,c) -> Action.Fall.display.accept(f)));
@@ -132,10 +143,11 @@ public final class Insight {
             }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); }
+            if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); lastSort.remove(p); }
         });
         var config = new ModConfigSpec.Builder();
         for (String name : List.of("ore", "stone", "dig", "tree", "pickup", "swap")) allowed.put(name, config.define(name, true));
+        sortEnabled = config.define("inventorySort", true);
         names = config.define("moddedNameFallback", true);
         limit = config.defineInRange("blocksIncludingFirst", 32, 1, 64);
         radius = config.defineInRange("pickupRadius", 4, 1, 8);
