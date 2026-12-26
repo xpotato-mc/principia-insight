@@ -7,6 +7,17 @@ import java.util.stream.IntStream;
 final class PageScanTest {
     static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
     public static void main(String[] args) {
+        var keys = new java.util.HashSet<Integer>();
+        for (boolean extra : new boolean[]{false,true}) {
+            var cells = new java.util.HashSet<Integer>();
+            for (var cap : dev.xpotato.mc.insight.search.KeyLayout.page(extra)) {
+                expect(cap.code()<0 || keys.add(cap.code()));
+                expect(cap.x()+cap.w()<=76 && cap.y()+cap.h()<=6);
+                for (int x=cap.x();x<cap.x()+cap.w();x++)
+                    for (int y=cap.y();y<cap.y()+cap.h();y++) expect(cells.add(100*y+x));
+            }
+        }
+        expect(keys.size()==120);
         var full = new PageScan<>(IntStream.range(0, 100000).iterator(), n -> true, 5);
         expect(full.step(256, Long.MAX_VALUE) == 6 && full.hasNext() && !full.pending());
         expect(full.step(256, Long.MAX_VALUE) == 0 && full.at(4) == 4);

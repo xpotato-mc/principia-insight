@@ -47,5 +47,22 @@
   "insight.working": "一括作業中 ｜ %s で中止",
   "insight.swap": "予備道具に自動交換",
   "insight.swapped": "同等の予備道具に交換しました",
-  "insight.worn": "残り耐久1のため一括作業を停止しました"
+  "insight.worn": "残り耐久1のため一括作業を停止しました",
+  "insight.keys.open": "キー配置図",
+  "insight.keys.title": "キー配置図  /  キーを押すか図から選択",
+  "insight.keys.free": "空き",
+  "insight.keys.used": "使用中",
+  "insight.keys.shared": "共有",
+  "insight.keys.conflict": "競合",
+  "insight.keys.mouse": "マウス",
+  "insight.keys.main": "文字キー",
+  "insight.keys.pad": "テンキー等",
+  "insight.keys.unbound": "未割当",
+  "insight.keys.apply": "適用",
+  "insight.keys.back": "戻る",
+  "insight.keys.cancel": "中止",
+  "insight.keys.move": "変更中  %s",
+  "insight.keys.pick": "下の操作を選んで移動",
+  "insight.keys.ready": "適用で変更（修飾キーは維持）",
+  "insight.keys.choose": "空いている通常キーかマウスボタンを選択"
 }

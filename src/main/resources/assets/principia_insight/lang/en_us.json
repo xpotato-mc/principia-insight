@@ -47,5 +47,22 @@
   "insight.working": "Chain active | %s to cancel",
   "insight.swap": "Auto-swap spare tool",
   "insight.swapped": "Equipped an equivalent spare",
-  "insight.worn": "Chain stopped at 1 durability"
+  "insight.worn": "Chain stopped at 1 durability",
+  "insight.keys.open": "Key map",
+  "insight.keys.title": "Key map  /  Press a key or select it below",
+  "insight.keys.free": "Free",
+  "insight.keys.used": "Bound",
+  "insight.keys.shared": "Shared",
+  "insight.keys.conflict": "Conflict",
+  "insight.keys.mouse": "Mouse",
+  "insight.keys.main": "Main",
+  "insight.keys.pad": "Numpad",
+  "insight.keys.unbound": "Unbound",
+  "insight.keys.apply": "Apply",
+  "insight.keys.back": "Back",
+  "insight.keys.cancel": "Cancel",
+  "insight.keys.move": "Moving  %s",
+  "insight.keys.pick": "Click an action to move it",
+  "insight.keys.ready": "Apply to move, keeping modifiers",
+  "insight.keys.choose": "Select a free non-modifier key or mouse button"
 }
