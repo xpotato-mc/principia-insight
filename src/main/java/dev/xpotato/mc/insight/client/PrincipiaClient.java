@@ -61,6 +61,7 @@ public final class PrincipiaClient {
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
+        InventoryActions.configure(config);
         sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
         mobHud = config.define("showMobHud", clear);
@@ -90,13 +91,13 @@ public final class PrincipiaClient {
             if (player==null || !player.containerMenu.getCarried().isEmpty()) return;
             if (event.getScreen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
                     && screen.getMenu()==player.containerMenu && player.connection.hasChannel(SortInventory.Chest.TYPE)) {
-                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId()));
+                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId(),InventoryActions.order()));
                 return;
             }
             if (event.getScreen() instanceof InventoryScreen screen && !screen.getRecipeBookComponent().isVisible()
                     && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
                     && player.connection.hasChannel(SortInventory.TYPE))
-                PacketDistributor.sendToServer(new SortInventory());
+                PacketDistributor.sendToServer(new SortInventory(InventoryActions.order()));
         });
         NeoForge.EVENT_BUS.addListener(KeyAtlas::attach);
         NeoForge.EVENT_BUS.addListener(InventoryActions::attach);

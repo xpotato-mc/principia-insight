@@ -67,7 +67,40 @@ public final class InsightGameTests {
         h.assertTrue(new SortInventory.Chest(7,state).apply(sorter)
                 && chest.getItem(0).getCount()==7 && chest.getItem(24).isEmpty()
                 && bag.getItem(0).getCount()==3,"only sort chest");
+        var rows=new SortOrder(SortOrder.Group.GENRE,SortOrder.Layout.ROWS);
+        chest.setItem(2,new ItemStack(Items.APPLE,2));
+        chest.setItem(3,new ItemStack(Items.BREAD,2));
+        h.assertTrue(new SortInventory.Chest(7,menu.getStateId(),rows).apply(sorter)
+                && chest.getItem(0).is(Items.STONE) && chest.getItem(9).is(Items.APPLE)
+                && chest.getItem(10).is(Items.BREAD) && chest.getItem(1).isEmpty(),"chest rows by genre");
+        var cols=new SortOrder(SortOrder.Group.GENRE,SortOrder.Layout.COLUMNS);
+        h.assertTrue(new SortInventory.Chest(7,menu.getStateId(),cols).apply(sorter)
+                && chest.getItem(1).is(Items.APPLE) && chest.getItem(10).is(Items.BREAD),"vertical genre");
+        for (var grouping:SortOrder.Group.values()) for (var layout:SortOrder.Layout.values()) {
+            var order=new SortOrder(grouping,layout);
+            var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                var request=new SortInventory.Chest(5,8,order);
+                SortInventory.Chest.CODEC.encode(buf,request);
+                h.assertTrue(SortInventory.Chest.CODEC.decode(buf).equals(request),"sort request round trip");
+            } finally { buf.release(); }
+            for (int size:new int[]{27,54}) {
+                var input=new java.util.ArrayList<ItemStack>();
+                for (int n=0;n<size;n++) input.add(new ItemStack(n%2==0?Items.STONE:Items.APPLE,n+1));
+                var output=order.arrange(input,size);
+                h.assertTrue(java.util.Arrays.stream(output).noneMatch(ItemStack::isEmpty)
+                        && java.util.Arrays.asList(output).containsAll(input),"full grid preserves stacks "+order);
+            }
+        }
         menu.removed(sorter);
+        sorter.containerMenu=sorter.inventoryMenu;
+        var ender=sorter.getEnderChestInventory();
+        ender.setItem(25,new ItemStack(Items.STONE,2));
+        var enderMenu=net.minecraft.world.inventory.ChestMenu.threeRows(12,bag,ender);
+        sorter.containerMenu=enderMenu;
+        h.assertTrue(new SortInventory.Chest(12,enderMenu.getStateId(),rows).apply(sorter)
+                && ender.getItem(0).getCount()==2 && ender.getItem(25).isEmpty(),"own ender chest");
+        enderMenu.removed(sorter);
         sorter.containerMenu=sorter.inventoryMenu;
         chest.clearContent();
         level.removeBlock(pos,false);

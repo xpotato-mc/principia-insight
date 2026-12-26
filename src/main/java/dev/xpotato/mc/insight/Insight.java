@@ -57,12 +57,12 @@ public final class Insight {
     private final Map<ServerPlayer,Integer> lastSort = new WeakHashMap<>();
     private final ModConfigSpec.BooleanValue sortEnabled;
 
-    private void sort(ServerPlayer player, SortInventory.Chest chest) {
+    private void sort(ServerPlayer player, SortInventory.Chest chest,SortOrder order) {
         if (!sortEnabled.get() || work.containsKey(player)) return;
         Integer last = lastSort.get(player);
         if (last!=null && player.tickCount-last<5) return;
         lastSort.put(player, player.tickCount);
-        if (chest==null) SortInventory.apply(player);
+        if (chest==null) SortInventory.apply(player,order);
         else chest.apply(player);
     }
 
@@ -127,8 +127,8 @@ public final class Insight {
         Placed.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent e) -> Inspection.register(e.registrar("1").optional(),this::sendFlags));
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
-                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null))
-                .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a))
+                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null,a.order()))
+                .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a,a.order()))
                 .playToServer(Action.TYPE, Action.CODEC, (a,c) -> handle((ServerPlayer)c.player(),a))
                 .playToClient(Performance.TYPE, Performance.CODEC, (s,c) -> Performance.receive.accept(s))
                 .playToClient(Action.Preview.TYPE, Action.Preview.CODEC, (f,c) -> Action.Preview.display.accept(f))
