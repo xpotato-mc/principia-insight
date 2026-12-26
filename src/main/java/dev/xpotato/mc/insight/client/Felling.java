@@ -32,7 +32,7 @@ final class Felling {
             it.remove();
             if (!fall.moving() && !old.moving() && !fall.parts().isEmpty()) {
                 var combined=new java.util.ArrayList<>(old.parts());
-                if (combined.size()+fall.parts().size()<=144) combined.addAll(fall.parts());
+                if (combined.size()+fall.parts().size()<=Action.MAX_PARTS) combined.addAll(fall.parts());
                 fall=new Action.Fall(fall.base(),fall.state(),fall.height(),fall.direction(),false,combined);
             }
             break;

@@ -154,19 +154,16 @@ public final class InsightGameTests {
         Insight.cancel(p);
         for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1))) level.removeBlock(cell,false);
         var home=p.position();
-        for (int delay:new int[]{39,40}) {
-            level.setBlock(pos,Blocks.STONE.defaultBlockState(),2);
-            level.setBlock(pos.above(),Blocks.STONE.defaultBlockState(),2);
-            chain(p,pos);
-            advance.accept(2);
-            int before=p.getMainHandItem().getDamageValue();
-            p.setPos(home.x+9,home.y,home.z);
-            advance.accept(delay);
-            h.assertTrue(!level.isEmptyBlock(pos.above()) && p.getMainHandItem().getDamageValue()==before,"paused");
-            p.setPos(home.x,home.y,home.z);
-            advance.accept(30);
-            h.assertTrue(level.isEmptyBlock(pos.above())==(delay<40),"resume or timeout "+delay);
-        }
+        level.setBlock(pos,Blocks.STONE.defaultBlockState(),2);
+        level.setBlock(pos.above(),Blocks.STONE.defaultBlockState(),2);
+        chain(p,pos);
+        advance.accept(2);
+        int beforeAway=p.getMainHandItem().getDamageValue();
+        p.setPos(home.x+12,home.y,home.z);
+        advance.accept(60);
+        h.assertTrue(level.isEmptyBlock(pos.above()) && p.getMainHandItem().getDamageValue()==beforeAway+1,
+                "finish the original plan after leaving reach");
+        p.setPos(home.x,home.y,home.z);
         command.accept("dig true");
         var shovel = new ItemStack(Items.IRON_SHOVEL);
         p.setItemInHand(InteractionHand.MAIN_HAND,shovel);
@@ -254,6 +251,44 @@ public final class InsightGameTests {
         chain(p,cut);
         advance.accept(25);
         for (var block:plan.targets()) h.assertTrue(level.isEmptyBlock(block),"preview and harvest agree at "+block);
+        var wideAxe=new ItemStack(Items.DIAMOND_AXE);
+        p.setItemInHand(InteractionHand.MAIN_HAND,wideAxe);
+        var bases=java.util.List.of(pos,pos.east(),pos.south(),pos.east().south());
+        for (var base:bases) {
+            level.setBlock(base.below(),Blocks.PODZOL.defaultBlockState(),2);
+            for (int i=0;i<(base.equals(pos)?25:24);i++)
+                level.setBlock(base.above(i),Blocks.SPRUCE_LOG.defaultBlockState(),2);
+        }
+        for (var cell:BlockPos.betweenClosed(pos.offset(-3,21,-3),pos.offset(4,25,4)))
+            if (level.isEmptyBlock(cell)) level.setBlock(cell,Blocks.SPRUCE_LEAVES.defaultBlockState(),2);
+        var beam=pos.west().above(3);
+        level.setBlock(beam,Blocks.SPRUCE_PLANKS.defaultBlockState(),2);
+        h.assertTrue(Insight.select(p,80,pos).targets().isEmpty(),"reject a 2x2 building");
+        level.removeBlock(beam,false);
+        var adjacent=pos.west().above(4);
+        level.setBlock(adjacent,Blocks.SPRUCE_LOG.defaultBlockState(),2);
+        h.assertTrue(Insight.select(p,81,pos).targets().isEmpty(),"no adjacent trunk");
+        level.removeBlock(adjacent,false);
+        for (var base:bases) {
+            var giant=Insight.select(p,82,base);
+            h.assertTrue(giant.logs()==97 && giant.targets().size()==400 && giant.targets().getFirst().equals(base),
+                    "tapered spruce from "+base+" logs="+giant.logs()+" total="+giant.targets().size());
+            var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                Action.Preview.CODEC.encode(buf,giant);
+                h.assertTrue(Action.Preview.CODEC.decode(buf).equals(giant),"large preview round trip");
+                var parts=giant.targets().stream().skip(1).map(b->new Action.Part(b.subtract(base),level.getBlockState(b))).toList();
+                var fall=new Action.Fall(base,level.getBlockState(base),1,net.minecraft.core.Direction.NORTH,true,parts);
+                Action.Fall.CODEC.encode(buf,fall);
+                h.assertTrue(Action.Fall.CODEC.decode(buf).equals(fall),"large tree round trip");
+            } finally { buf.release(); }
+        }
+        chain(p,pos.east().south());
+        p.setPos(home.x+16,home.y,home.z);
+        advance.accept(95);
+        h.assertTrue(wideAxe.getDamageValue()==97 && level.isEmptyBlock(pos.above(25))
+                && level.isEmptyBlock(pos) && level.isEmptyBlock(pos.east().above(23)),"giant felling from afar");
+        p.setPos(home.x,home.y,home.z);
         var worn = new ItemStack(Items.DIAMOND_PICKAXE);
         var spare = new ItemStack(Items.DIAMOND_PICKAXE);
         var special = spare.copy();

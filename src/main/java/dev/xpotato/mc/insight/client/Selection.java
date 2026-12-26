@@ -33,14 +33,14 @@ final class Selection {
     private static Item tool;
     private static int slot;
     private static BlockPos root;
-    private static boolean rendered, started;
+    private static boolean rendered, started, running;
 
     static void clear() {
         preview = null;
         tool = null;
         root = null;
         request = 0;
-        rendered = started = false;
+        rendered = started = running = false;
     }
 
     private static boolean ready(Minecraft mc) {
@@ -61,7 +61,8 @@ final class Selection {
     static void tick(Minecraft mc) {
         boolean press = PrincipiaClient.chain.consumeClick();
         if (request!=0) {
-            if (press || !ready(mc) || (!started && (!sameTool(mc) || mc.player.tickCount-start>=100)))
+            if (press || mc.player==null || mc.level==null || mc.player.isShiftKeyDown()
+                    || (!running && !ready(mc)) || (!started && (!sameTool(mc) || mc.player.tickCount-start>=100)))
                 cancel(mc);
             return;
         }
@@ -80,9 +81,15 @@ final class Selection {
         if (request==0 || reply.id()!=request) return;
         if (reply.targets().isEmpty()) {
             var p = Minecraft.getInstance().player;
-            if (p!=null && preview==null) p.displayClientMessage(Component.translatable("insight.none"),true);
+            if (p!=null && preview==null && !running) p.displayClientMessage(Component.translatable("insight.none"),true);
             clear();
-        } else if (reply.targets().getFirst().equals(root)) preview = reply;
+        } else if (reply.targets().getFirst().equals(root)) {
+            // A plan always includes at least two blocks. The root alone acknowledges execution.
+            if (started && reply.targets().size()==1) {
+                running=true;
+                preview=null;
+            } else if (!running) preview=reply;
+        }
     }
 
     static void attack(LeftClickBlock e) {

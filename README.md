@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.3](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.3)
+[![Release 0.1.2-beta.4](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.4)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.3/principia-insight-neoforge-1.21.1-0.1.2-beta.3.jar)**　[0.1.2-beta.3 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.3)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.4/principia-insight-neoforge-1.21.1-0.1.2-beta.4.jar)**　[0.1.2-beta.4 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.4)
 
 ## 導入
 
@@ -47,7 +47,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 鉱石の一括採掘 | 斜めを含めて隣接する同じ鉱石を追います。共通タグやデータパックで他MODの鉱石にも対応できます |
 | 石材の連鎖採掘 | 全等級で狙った面の同じ石材を最大3×3×1で掘ります。ダイヤ以上は「石材2層」をONにすると最大3×3×2まで掘れます |
 | シャベルでの整地 | 砂、赤い砂、砂利、土、草ブロックが混じった地表を、最大3×3の水平1層に限って掘ります |
-| 伐採と葉の処理 | 下を1～3ブロック切った木も、残りの幹と樹冠が条件を満たせば伐採できます。幹と面でつながる葉付きの枝と、支えを失う自然の葉を一緒に倒し、シルクタッチ付きの斧なら葉もブロックとして採取します |
+| 伐採と葉の処理 | 巨大トウヒのような2×2の幹は、根元のどの角からでも選べます。下を1～3ブロック切った木も、残りの幹と樹冠が条件を満たせば伐採できます。幹と面でつながる葉付きの枝と、支えを失う自然の葉を一緒に倒し、シルクタッチ付きの斧なら葉もブロックとして採取します |
 | 耐久保護と自動交換 | 一括作業では残り耐久が1以下の道具を使いません。自動交換を有効にすると、同じアイテムIDで幸運・シルクタッチの有無が一致する予備に持ち替えます |
 | 広域回収 | 初期半径は4ブロックです。回収待ち時間、所有権、所持品の空きを確認してアイテムを拾います |
 
@@ -85,7 +85,7 @@ TPS・MSPTの **「—」は未取得** を表します。初回受信前、サ�
 2. ツルハシを持ち、鉱石に照準を合わせて **Grave Accent** を1回押します。金枠が最初に掘るブロック、水色の枠が追加の候補です。
 3. 範囲を確認して金枠の鉱石を掘ります。中止するときはもう一度同じキーを押すか、しゃがみます。
 
-途中で範囲から外れても、40 tick（通常約2秒）以内に戻れば続きから採掘できます。最初の1個を掘り直す場合は、金枠をもう一度狙ってください。
+金枠のブロックを壊すと枠が消え、範囲から離れても選択した対象の処理が続きます。手動で止めるには専用キーをもう一度押すか、しゃがんでください。道具の持ち替え、耐久不足、チャンクの読み込み解除などで中止する場合があります。
 
 JIS配列でキーが反応しない場合は、操作設定の「一括破壊のプレビュー／中止」を別のキーに変更してください。導入前の建築物やピストンで動かしたブロックは、自然生成のものと区別できない場合があります。
 
