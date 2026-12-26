@@ -28,6 +28,7 @@ final class InventoryActions extends Button {
             event.addListener(new InventoryActions(screen,false));
         } else if (event.getScreen() instanceof CreativeModeInventoryScreen creative) {
             event.addListener(new InventoryActions(creative,true));
+            event.addListener(new InventoryActions(creative,false));
         }
     }
 
@@ -41,9 +42,10 @@ final class InventoryActions extends Button {
         var player=mc.player;
         boolean creative=owner instanceof CreativeModeInventoryScreen;
         int left=owner.getGuiLeft(),top=owner.getGuiTop();
-        setPosition(creative?left+197:left+137,creative?top+4:top+(search?50:66));
+        setPosition(creative?left+197:left+137,creative?top+(search?4:20):top+(search?50:66));
         visible=player!=null && (creative || !((InventoryScreen)owner).getRecipeBookComponent().isVisible()
                 || owner.width>=379);
+        if (creative && !search) visible &= ((CreativeModeInventoryScreen)owner).isInventoryOpen();
         active=visible && player.containerMenu.getCarried().isEmpty() &&
                 (search || !player.isSpectator() && player.connection.hasChannel(SortInventory.TYPE));
     }
@@ -59,7 +61,8 @@ final class InventoryActions extends Button {
             if (mc.player!=null && mc.level!=null && mc.screen==null)
                 mc.setScreen(new RecipeBrowser(true));
         }
-        else if (mc.player.containerMenu==mc.player.inventoryMenu)
+        else if (mc.screen==owner && mc.player.containerMenu==owner.getMenu()
+                && mc.player.inventoryMenu.getCarried().isEmpty())
             PacketDistributor.sendToServer(new SortInventory());
     }
 }

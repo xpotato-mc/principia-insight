@@ -642,6 +642,9 @@ public final class Insight {
             if (!(speed>0)) return false;
             int duration = Math.max(4,(int)Math.ceil(1.0/speed));
             if (stage==0) {
+                // A single position moves the highlight without resending the plan.
+                if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
+                    PacketDistributor.sendToPlayer(p,new Action.Preview(id,List.of(pos),0));
                 l.playSound(null,pos,state.getSoundType(l,pos,p).getHitSound(),SoundSource.BLOCKS,0.55f,1.1f);
                 l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
                         pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5,6,0.35,0.35,0.35,0.03);

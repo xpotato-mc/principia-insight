@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.5](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.5)
+[![Release 0.1.2-beta.6](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.6)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.5/principia-insight-neoforge-1.21.1-0.1.2-beta.5.jar)**　[0.1.2-beta.5 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.5)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.6/principia-insight-neoforge-1.21.1-0.1.2-beta.6.jar)**　[0.1.2-beta.6 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.6)
 
 ## 導入
 
@@ -51,7 +51,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 耐久保護と自動交換 | 一括作業では残り耐久が1以下の道具を使いません。自動交換を有効にすると、同じアイテムIDで幸運・シルクタッチの有無が一致する予備に持ち替えます |
 | 広域回収 | 初期半径は4ブロックです。回収待ち時間、所有権、所持品の空きを確認してアイテムを拾います |
 
-整理はクリエイティブと観戦モードでは使えません。一括作業と広域回収はサバイバル専用です。管理者は[サーバー設定](docs/server.md)で各機能の許可、破壊数の上限、回収半径を変更できます。
+クリエイティブでは「サバイバルインベントリ」タブの「整理」でメイン27枠を整理できます。クリエイティブでの収納整理と観戦モードでの整理は対象外です。一括作業と広域回収はサバイバル専用です。管理者は[サーバー設定](docs/server.md)で各機能の許可、破壊数の上限、回収半径を変更できます。
 
 ### 他MODとの連携
 
@@ -89,7 +89,7 @@ TPS・MSPTの **「—」は未取得** を表します。初回受信前、サ�
 2. ツルハシを持ち、鉱石に照準を合わせて **Grave Accent** を1回押します。金枠が最初に掘るブロック、水色の枠が追加の候補です。
 3. 範囲を確認して金枠の鉱石を掘ります。中止するときはもう一度同じキーを押すか、しゃがみます。
 
-金枠のブロックを壊すと枠が消え、範囲から離れても選択した対象の処理が続きます。手動で止めるには専用キーをもう一度押すか、しゃがんでください。道具の持ち替え、耐久不足、チャンクの読み込み解除などで中止する場合があります。
+金枠のブロックを壊した後も残りの枠を表示します。採掘・整地中の1個は明るい水色で強調します。範囲から離れても選択した対象の処理が続きます。手動で止めるには専用キーをもう一度押すか、しゃがんでください。道具の持ち替え、耐久不足、チャンクの読み込み解除などで中止する場合があります。
 
 JIS配列でキーが反応しない場合は、操作設定の「一括破壊のプレビュー／中止」を別のキーに変更してください。導入前の建築物やピストンで動かしたブロックは、自然生成のものと区別できない場合があります。
 

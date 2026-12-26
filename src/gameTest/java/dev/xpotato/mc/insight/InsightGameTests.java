@@ -23,6 +23,18 @@ public final class InsightGameTests {
         var level = h.getLevel();
         h.assertTrue(Inspection.tool(Blocks.SHORT_GRASS.defaultBlockState()).isEmpty()
                 && Inspection.tool(Blocks.STONE.defaultBlockState()).equals("pickaxe"),"tool hints");
+        var creativeSorter=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"CreativeSort")) {
+            @Override public boolean isCreative() { return true; }
+        };
+        var creativeBag=creativeSorter.getInventory();
+        creativeBag.setItem(0,new ItemStack(Items.STONE,3));
+        creativeBag.setItem(30,new ItemStack(Items.APPLE,4));
+        creativeBag.setItem(35,new ItemStack(Items.APPLE,5));
+        creativeSorter.inventoryMenu.setCarried(new ItemStack(Items.STICK));
+        h.assertTrue(!SortInventory.apply(creativeSorter),"creative cursor guard");
+        creativeSorter.inventoryMenu.setCarried(ItemStack.EMPTY);
+        h.assertTrue(SortInventory.apply(creativeSorter) && creativeBag.getItem(0).getCount()==3
+                && creativeBag.getItem(9).getCount()==9 && creativeBag.getItem(35).isEmpty(),"creative backpack");
         var sorter = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SortTest"));
         var bag = sorter.getInventory();
         var named = new ItemStack(Items.APPLE,2);

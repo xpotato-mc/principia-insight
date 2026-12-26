@@ -25,7 +25,7 @@ public record SortInventory() implements CustomPacketPayload {
         var menu = player.inventoryMenu;
         var inv = player.getInventory();
         if (player.containerMenu != menu || !menu.getCarried().isEmpty() || !player.isAlive()
-                || player.isSpectator() || player.isCreative() || inv.items.size() != 36) return false;
+                || player.isSpectator() || inv.items.size() != 36) return false;
         return pack(inv,9,27,menu);
     }
 

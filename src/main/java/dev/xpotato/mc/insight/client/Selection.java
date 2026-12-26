@@ -32,13 +32,15 @@ final class Selection {
     private static int serial, request, start;
     private static Item tool;
     private static int slot;
-    private static BlockPos root;
+    private static BlockPos root, current;
+    private static final java.util.BitSet completed=new java.util.BitSet();
     private static boolean rendered, started, running;
 
     static void clear() {
         preview = null;
         tool = null;
-        root = null;
+        root = current = null;
+        completed.clear();
         request = 0;
         rendered = started = running = false;
     }
@@ -83,13 +85,16 @@ final class Selection {
             var p = Minecraft.getInstance().player;
             if (p!=null && preview==null && !running) p.displayClientMessage(Component.translatable("insight.none"),true);
             clear();
-        } else if (reply.targets().getFirst().equals(root)) {
-            // A plan always includes at least two blocks. The root alone acknowledges execution.
-            if (started && reply.targets().size()==1) {
+        } else if (started && reply.targets().size()==1 && preview!=null) {
+            var pos=reply.targets().getFirst();
+            if (root.equals(pos)) {
                 running=true;
-                preview=null;
-            } else if (!running) preview=reply;
-        }
+                completed.set(0);
+            } else if (running && preview.targets().contains(pos)) {
+                if (current!=null && !current.equals(pos)) completed.set(preview.targets().indexOf(current));
+                current=pos;
+            }
+        } else if (!running && reply.targets().getFirst().equals(root)) preview=reply;
     }
 
     static void attack(LeftClickBlock e) {
@@ -120,8 +125,17 @@ final class Selection {
         for (var pos : preview.targets()) {
             boolean leaf = preview.logs()>0 && i>=preview.logs();
             i++;
-            if (!mc.level.isLoaded(pos) || mc.level.isEmptyBlock(pos)) continue;
+            if (completed.get(i-1) || !mc.level.isLoaded(pos)) continue;
+            if (mc.level.isEmptyBlock(pos)) {
+                if (running) completed.set(i-1);
+                continue;
+            }
+            boolean active=pos.equals(current);
             var box = new AABB(pos).inflate(0.003).move(-camera.x,-camera.y,-camera.z);
+            if (active) {
+                LevelRenderer.renderLineBox(e.getPoseStack(),lines,box.inflate(.008),.55f,.98f,1f,hidden?.85f:1f);
+                continue;
+            }
             LevelRenderer.renderLineBox(e.getPoseStack(),lines,box,i==1 ? 1f : 0.2f,
                     leaf ? 1f : 0.82f,i==1 ? 0.15f : leaf ? 0.4f : 1f,hidden ? (i==1 ? .46f : leaf ? .12f : .24f) : .95f);
             if (!hidden && i==1) rendered=true;
@@ -131,7 +145,7 @@ final class Selection {
 
     static void hud(GuiGraphics g) {
         var mc = Minecraft.getInstance();
-        if (preview==null || !ready(mc)) return;
+        if (preview==null || running || !ready(mc)) return;
         var text = started ? Component.translatable("insight.working",PrincipiaClient.chain.getTranslatedKeyMessage())
                 : Component.translatable("insight.preview",preview.targets().size(),
                         Math.max(0,(119-mc.player.tickCount+start)/20));
