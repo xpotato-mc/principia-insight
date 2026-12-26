@@ -1,4 +1,8 @@
 {
+  "insight.world": "World settings",
+  "insight.locked": "Lock",
+  "insight.waiting": "Checking settings…",
+  "insight.retry": "Retry",
   "key.principia_insight.sort": "Sort inventory (close recipe book first)",
   "key.categories.principia": "Principia",
   "key.xpotato_paper.guide": "Recipes and equipment",
@@ -45,7 +49,7 @@
   "insight.none": "No targets. Check settings, tool and reach.",
   "insight.preview": "%s targets | Mine gold outline | %ss",
   "insight.working": "Chain active | %s to cancel",
-  "insight.swap": "Auto-swap spare tool",
+  "insight.swap": "Auto-swap",
   "insight.swapped": "Equipped an equivalent spare",
   "insight.worn": "Chain stopped at 1 durability",
   "insight.keys.open": "Key map",

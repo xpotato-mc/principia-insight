@@ -1,15 +1,15 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.1](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.1)
+[![Release 0.1.2-beta.2](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.2)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
-[![Beta CI passed](docs/badges/checks.svg)](https://github.com/xpotato-mc/principia-insight/actions/runs/52014923736)
+[![Beta CI checks](docs/badges/checks.svg)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
 [![License All Rights Reserved](docs/badges/license.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.1/principia-insight-neoforge-1.21.1-0.1.2-beta.1.jar)**　[0.1.2-beta.1 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.1)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.2/principia-insight-neoforge-1.21.1-0.1.2-beta.2.jar)**　[0.1.2-beta.2 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.2)
 
 ## 導入
 
@@ -28,8 +28,8 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 機能 | できること |
 |---|---|
 | 負荷表示 | F3を開かずにFPSを確認できます。サーバーが計測値を共有している場合はTPSとMSPTも並びます。数値の色で負荷の目安が分かります |
-| ブロック情報 | 照準を合わせたブロックの名前と登録元を表示します。適した道具を判別できる場合はその種類を、採取に特定の道具が必要な場合は手持ちで採取できるかを示します |
-| Mobの体力 | 照準を合わせたMobの名前、現在と最大の体力、体力バー、追加の吸収体力を表示します |
+| ブロック情報 | アイコン、名前、追加元をまとめて表示します。採取に道具が必要な場合は、判別できた道具の種類と手持ちで採取できるかを示します |
+| Mobの体力 | 照準を合わせたMobの全身、名前、追加元、現在と最大の体力、体力バー、吸収体力を表示します。毒や再生などのアイコンは最大5件まで表示し、残りは件数で示します。サーバーにInsightがない場合は端末で把握できる効果に限ります |
 | レシピ検索 | 完成品名・アイテムID・レシピIDで検索できます。材料を左クリックして作り方をたどり、結果欄を右クリックして前の検索に戻れます |
 | 用途と必要数 | 手に持った品を使うレシピに絞り込めます。通常レシピでは製作回数を1～64回に変えて材料の延べ個数を確認できます。容器の返却や道具の再利用は計算に含みません |
 | お気に入りと履歴 | 星印でレシピを64件まで保存できます。最近の検索語は20件まで端末に残り、履歴画面から消去できます |
@@ -81,7 +81,7 @@ TPS・MSPTの **「—」は未取得** を表します。初回受信前、サ�
 
 一括採掘・伐採・整地・予備道具への交換・広域回収は**初期設定では無効**です。サバイバルで鉱石の一括採掘を試すには、次のように操作します。
 
-1. **K → 設定 → 鉱石一括** で「有効」を押します。
+1. **K → 設定 → 鉱石一括** を押し、緑色の「ON」に変わることを確認します。「制限」はサーバーが許可していない項目です。
 2. ツルハシを持ち、鉱石に照準を合わせて **Grave Accent** を1回押します。金枠が最初に掘るブロック、水色の枠が追加の候補です。
 3. 範囲を確認して金枠の鉱石を掘ります。中止するときはもう一度同じキーを押すか、しゃがみます。
 

@@ -48,6 +48,14 @@ public final class ClientSmoke {
                     PerformanceHud.panel(g,3,25,now);
                     Performance.receive.accept(new Performance(Float.NaN,20f,20f));
                     if (PerformanceHud.fresh(System.nanoTime())) throw new AssertionError("invalid sample");
+                    if (!TargetHud.tool(net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState()).isEmpty()
+                            || !TargetHud.tool(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()).equals("pickaxe"))
+                        throw new AssertionError("tool hints");
+                    TargetHud.frame(g,94,6,150,59);
+                    TargetHud.bar(g,137,92,7,20);
+                    TargetHud.effects(g,137,new dev.xpotato.mc.insight.Inspection.Effects(java.util.UUID.randomUUID(),
+                            java.util.List.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("poison"),
+                            net.minecraft.resources.ResourceLocation.withDefaultNamespace("regeneration")),2));
                     drawn=true;
                 }
             });

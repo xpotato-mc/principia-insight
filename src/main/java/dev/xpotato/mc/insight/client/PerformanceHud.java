@@ -57,7 +57,7 @@ final class PerformanceHud {
             frames=Integer.toString(fps);
         }
         int x=style==2 ? g.guiWidth()-85 : 5;
-        int y=g.guiWidth()<424 ? 42 : 6;
+        int y=g.guiWidth()<390 ? 70 : 6;
         boolean fresh=fresh(now);
         g.fill(x,y,x+80,y+(style==3 ? 15 : 39),0xcf101923);
         row(g,x,y,"FPS",frames,fps>=60 ? OK : fps>=30 ? FAIR : LOW);

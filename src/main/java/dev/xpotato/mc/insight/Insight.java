@@ -121,6 +121,7 @@ public final class Insight {
     public Insight(ModContainer container, net.neoforged.bus.api.IEventBus bus) {
         runtime = this;
         Placed.register(bus);
+        bus.addListener((RegisterPayloadHandlersEvent e) -> Inspection.register(e.registrar("1").optional(),this::sendFlags));
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
                 .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null))
                 .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a))
@@ -149,7 +150,7 @@ public final class Insight {
             if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); lastSort.remove(p); }
         });
         var config = new ModConfigSpec.Builder();
-        for (String name : List.of("ore", "stone", "dig", "tree", "pickup", "swap")) allowed.put(name, config.define(name, true));
+        for (String name : Inspection.KEYS) allowed.put(name, config.define(name, true));
         Performance.register(config.define("sharePerformance",true));
         sortEnabled = config.define("inventorySort", true);
         names = config.define("moddedNameFallback", true);
@@ -175,6 +176,17 @@ public final class Insight {
                 && allowed.get(key).get();
     }
 
+    private void sendFlags(ServerPlayer p) {
+        if (!p.connection.hasChannel(Inspection.Flags.TYPE)) return;
+        int permitted=0,active=0;
+        for (int i=0;i<Inspection.KEYS.size();i++) {
+            String key=Inspection.KEYS.get(i);
+            if (allowed.get(key).get()) permitted |= 1<<i;
+            if (enabled(p,key)) active |= 1<<i;
+        }
+        PacketDistributor.sendToPlayer(p,new Inspection.Flags(permitted,active));
+    }
+
     private void commands(RegisterCommandsEvent event) {
         var root = Commands.literal("insight");
         for (var key : allowed.keySet()) {
@@ -186,6 +198,7 @@ public final class Insight {
                 var p = c.getSource().getPlayerOrException();
                 boolean on = BoolArgumentType.getBool(c,"enabled");
                 if (on && !allowed.get(key).get()) {
+                    sendFlags(p);
                     p.sendSystemMessage(Component.literal("Insight " + key + " disabled by server"));
                     return 0;
                 }
@@ -196,6 +209,7 @@ public final class Insight {
                 saved.put(FLAGS, flags);
                 data.put(Player.PERSISTED_NBT_TAG, saved);
                 if (!on && !key.equals("pickup")) stop(p);
+                sendFlags(p);
                 p.sendSystemMessage(Component.literal("Insight " + key + " = " + on));
                 return 1;
             })));

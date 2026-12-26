@@ -1,5 +1,9 @@
 package dev.xpotato.mc.insight.client;
 
+import dev.xpotato.mc.insight.Inspection;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,7 +14,34 @@ final class InsightSettings extends Screen {
     private final Screen parent;
     private final boolean history;
     private int start;
+    private Inspection.Flags flags;
+    private boolean connected;
+    private int waiting;
+
+    static void accept(Inspection.Flags state) {
+        if (Minecraft.getInstance().screen instanceof InsightSettings screen && !screen.history) {
+            screen.flags=state;
+            screen.waiting=0;
+            screen.rebuildWidgets();
+        }
+    }
+
+    private void request() {
+        flags=null;
+        var connection=Minecraft.getInstance().getConnection();
+        connected=connection!=null && connection.hasChannel(Inspection.TYPE);
+        if (connected) {
+            waiting=80;
+            PacketDistributor.sendToServer(new Inspection(Inspection.SETTINGS));
+        }
+    }
+
+    @Override public void tick() {
+        if (waiting>0 && --waiting==0) rebuildWidgets();
+    }
+
     @Override public void added() {
+        if (!history) request();
         if (!history && !children().isEmpty()) rebuildWidgets();
     }
 
@@ -26,13 +57,18 @@ final class InsightSettings extends Screen {
     @Override public boolean isPauseScreen() { return !(parent instanceof RecipeBrowser); }
     @Override public void onClose() { minecraft.setScreen(parent); }
 
-    private void button(int x, int y, int w, Component label, Runnable action) {
-        addRenderableWidget(Button.builder(label, b -> action.run()).bounds(width/2+x,height/2+y,w,history ? 18 : 14).build());
+    private Button button(int x, int y, int w, Component label, Runnable action) {
+        return addRenderableWidget(Button.builder(label, b -> action.run()).bounds(width/2+x,height/2+y,w,history ? 18 : 14).build());
     }
 
-    private void toggle(int x, String key, ModConfigSpec.BooleanValue setting) {
-        button(x,-76,136,text(key + (setting.get() ? ".on" : ".off")),() -> {
-            setting.set(!setting.get());
+    private static Component colored(Component label,boolean on) {
+        return label.copy().withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
+    }
+
+    private void toggle(int x,int y,String key,ModConfigSpec.BooleanValue setting) {
+        boolean on=setting.get();
+        button(x,y,108,colored(text(key+(on?".on":".off")),on),()->{
+            setting.set(!on);
             setting.save();
             rebuildWidgets();
         });
@@ -55,43 +91,49 @@ final class InsightSettings extends Screen {
                 rebuildWidgets();
             });
         } else {
-            button(-139,55,90,text("keys.open"),() -> minecraft.setScreen(new KeyAtlas(this)));
-            button(-45,55,90,KeyAtlas.layoutName(),() -> { KeyAtlas.switchLayout(); rebuildWidgets(); });
-            toggle(-139,"block",PrincipiaClient.blockHud);
-            toggle(3,"mob",PrincipiaClient.mobHud);
-            button(-139,-59,136,PerformanceHud.label(),() -> {PerformanceHud.cycle(); rebuildWidgets();});
-            button(3,-59,136,text("sort."+(PrincipiaClient.sorting.get() ? "on":"off")),() -> {
-                PrincipiaClient.sorting.set(!PrincipiaClient.sorting.get());
-                PrincipiaClient.sorting.save();
-                rebuildWidgets();
-            });
-            var connection = minecraft.getConnection();
-            if (connection != null && connection.getCommands().getRoot().getChild("insight") != null) {
-                int y = -42;
-                for (String key : new String[]{"ore","stone","dig","tree","pickup","swap"}) {
-                    button(-139,y,152,text(key),() -> send(key));
-                    button(17,y,58,text("on"),() -> send(key+" true"));
-                    button(80,y,59,text("off"),() -> send(key+" false"));
-                    y += 14;
+            toggle(-110,-58,"block",PrincipiaClient.blockHud);
+            toggle(2,-58,"mob",PrincipiaClient.mobHud);
+            button(-110,-42,108,PerformanceHud.label(),()->{ PerformanceHud.cycle(); rebuildWidgets(); });
+            toggle(2,-42,"sort",PrincipiaClient.sorting);
+            if (flags!=null) {
+                for (int i=0;i<Inspection.KEYS.size();i++) {
+                    String key=Inspection.KEYS.get(i);
+                    boolean on=(flags.active() & (1<<i))!=0;
+                    boolean allowed=(flags.allowed() & (1<<i))!=0;
+                    var label=text(key).copy().append(" ").append(allowed ? Component.literal(on?"ON":"OFF"):text("locked"));
+                    button(i%2==0?-110:2,-12+16*(i/2),108,colored(label,on),()->{
+                        if (minecraft.getConnection()==null) return;
+                        flags=null;
+                        waiting=80;
+                        minecraft.getConnection().sendCommand("insight "+key+" "+!on);
+                        rebuildWidgets();
+                    }).active=allowed;
                 }
+            } else if (connected && waiting==0) {
+                button(-54,3,108,text("retry"),()->{request(); rebuildWidgets();});
             }
+            button(-110,54,74,text("keys.open"),()->minecraft.setScreen(new KeyAtlas(this)));
+            button(-33,54,66,KeyAtlas.layoutName(),()->{ KeyAtlas.switchLayout(); rebuildWidgets(); });
+            button(36,54,74,text("back"),this::onClose);
+            return;
         }
-        button(history ? -7 : 49,55,history ? 98 : 90,text("back"),this::onClose);
-    }
-
-    private void send(String args) {
-        if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("insight " + args);
+        button(-7,55,98,text("back"),this::onClose);
     }
 
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float dt) {
-        int x = width/2, y = height/2;
-        g.fill(x-147,y-99,x+147,y+81,0xf0161b22);
-        g.drawCenteredString(font,title,x,y-91,0xffdc98);
-        if (!history) {
-            if (minecraft.getConnection()==null || minecraft.getConnection().getCommands().getRoot().getChild("insight")==null)
-                g.drawCenteredString(font,text("no_server"),x,y,0xffffff);
-            else g.drawCenteredString(font,Component.translatable("insight.select",PrincipiaClient.chain.getTranslatedKeyMessage()),x,y+44,0xb2dedb);
-        } else if (PrincipiaClient.history.get().isEmpty())
-            g.drawCenteredString(font,text("empty"),x,y,0xffffff);
+        int x=width/2,y=height/2;
+        if (history) {
+            TargetHud.frame(g,x-147,y-99,294,180);
+            g.drawCenteredString(font,title,x,y-91,0xffdc98);
+            if (PrincipiaClient.history.get().isEmpty()) g.drawCenteredString(font,text("empty"),x,y,0xffffff);
+            return;
+        }
+        TargetHud.frame(g,x-118,y-76,236,152);
+        g.drawCenteredString(font,Component.literal("Insight  /  ").append(title),x,y-71,0xffdc98);
+        g.drawCenteredString(font,text("world"),x,y-24,0x80dbce);
+        if (!connected) g.drawCenteredString(font,text("no_server"),x,y+5,0xd2dce3);
+        else if (flags!=null) g.drawCenteredString(font,Component.translatable("insight.select",
+                PrincipiaClient.chain.getTranslatedKeyMessage()),x,y+39,0xb2dedb);
+        else if (waiting>0) g.drawCenteredString(font,text("waiting"),x,y+5,0xd2dce3);
     }
 }
