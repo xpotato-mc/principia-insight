@@ -45,15 +45,20 @@ final class PerformanceHud {
     static void draw(GuiGraphics g) {
         var mc=Minecraft.getInstance();
         if (mc.player==null || mc.options.hideGui || mc.screen!=null || mc.getDebugOverlay().showDebugScreen()) return;
-        int style=mode.get();
+        panel(g,mode.get(),mc.getFps(),System.nanoTime());
+    }
+
+    static boolean fresh(long now) { return available && now-received<5_000_000_000L; }
+
+    static void panel(GuiGraphics g,int style,int measuredFps,long now) {
         if (style==0) return;
-        if (fps!=mc.getFps()) {
-            fps=mc.getFps();
+        if (fps!=measuredFps) {
+            fps=measuredFps;
             frames=Integer.toString(fps);
         }
         int x=style==2 ? g.guiWidth()-85 : 5;
         int y=g.guiWidth()<424 ? 42 : 6;
-        boolean fresh=available && System.nanoTime()-received<5_000_000_000L;
+        boolean fresh=fresh(now);
         g.fill(x,y,x+80,y+(style==3 ? 15 : 39),0xcf101923);
         row(g,x,y,"FPS",frames,fps>=60 ? OK : fps>=30 ? FAIR : LOW);
         if (style!=3) {

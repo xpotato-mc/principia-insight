@@ -1,6 +1,10 @@
 package dev.xpotato.mc.insight.client;
 
+import dev.xpotato.mc.insight.Performance;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -10,6 +14,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid="principia_insight",value=Dist.CLIENT)
 public final class ClientSmoke {
     private static int step;
+    private static boolean drawn;
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         if (!"1".equals(System.getenv("INSIGHT_CLIENT_SMOKE"))) return;
         var mc=Minecraft.getInstance();
@@ -28,6 +33,26 @@ public final class ClientSmoke {
             mc.setScreen(new KeyAtlas(mc.screen));
         }
         if (step==60) {
+            mc.setScreen(new Screen(Component.empty()) {
+                @Override public void render(GuiGraphics g,int x,int y,float delta) {
+                    if (drawn) return;
+                    PerformanceHud.clear();
+                    long now=System.nanoTime();
+                    if (PerformanceHud.fresh(now)) throw new AssertionError("stale after logout");
+                    PerformanceHud.panel(g,1,62,now);
+                    Performance.receive.accept(new Performance(19.8f,21.4f,20f));
+                    now=System.nanoTime();
+                    if (!PerformanceHud.fresh(now) || PerformanceHud.fresh(now+5_000_000_000L))
+                        throw new AssertionError("sample lifetime");
+                    PerformanceHud.panel(g,2,58,now);
+                    PerformanceHud.panel(g,3,25,now);
+                    Performance.receive.accept(new Performance(Float.NaN,20f,20f));
+                    if (PerformanceHud.fresh(System.nanoTime())) throw new AssertionError("invalid sample");
+                    drawn=true;
+                }
+            });
+        }
+        if (step>60 && drawn) {
             com.mojang.logging.LogUtils.getLogger().info("INSIGHT_CLIENT_OK");
             mc.stop();
         }
