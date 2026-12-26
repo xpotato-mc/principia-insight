@@ -19,7 +19,12 @@ public final class ClientSmoke {
         if (!"1".equals(System.getenv("INSIGHT_CLIENT_SMOKE"))) return;
         var mc=Minecraft.getInstance();
         if (mc.getOverlay()!=null || (step==0 && !(mc.screen instanceof TitleScreen))) return;
-        if (step==0) mc.setScreen(new InsightSettings(mc.screen));
+        if (step==0) {
+            if (!RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.CRAFTING).is(net.minecraft.world.item.Items.CRAFTING_TABLE)
+                    || !RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.SMELTING).is(net.minecraft.world.item.Items.FURNACE))
+                throw new AssertionError("stations");
+            mc.setScreen(new InsightSettings(mc.screen));
+        }
         if (step==10) {
             InsightSettings.accept(new dev.xpotato.mc.insight.Inspection.Flags(31,1));
             var labels=mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)

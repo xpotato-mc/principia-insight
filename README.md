@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.4](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.4)
+[![Release 0.1.2-beta.5](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.5)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.4/principia-insight-neoforge-1.21.1-0.1.2-beta.4.jar)**　[0.1.2-beta.4 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.4)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.5/principia-insight-neoforge-1.21.1-0.1.2-beta.5.jar)**　[0.1.2-beta.5 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.5)
 
 ## 導入
 
@@ -30,7 +30,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 負荷表示 | F3を開かずにFPSを確認できます。サーバーが計測値を共有している場合はTPSとMSPTも並びます。数値の色で負荷の目安が分かります |
 | ブロック情報 | アイコン、名前、追加元をまとめて表示します。採取に道具が必要な場合は、判別できた道具の種類と手持ちで採取できるかを示します |
 | Mobの体力 | 照準を合わせたMobの全身、名前、追加元、現在と最大の体力、体力バー、吸収体力を表示します。毒や再生などのアイコンは最大5件まで表示し、残りは件数で示します。サーバーにInsightがない場合は端末で把握できる効果に限ります |
-| レシピ検索 | 完成品名・アイテムID・レシピIDで検索できます。材料を左クリックして作り方をたどり、結果欄を右クリックして前の検索に戻れます |
+| レシピ検索 | 完成品名・アイテムID・レシピIDで検索できます。材料を左クリックして作り方をたどり、「戻る」で元のページに戻れます |
 | 用途と必要数 | 手に持った品を使うレシピに絞り込めます。通常レシピでは製作回数を1～64回に変えて材料の延べ個数を確認できます。容器の返却や道具の再利用は計算に含みません |
 | お気に入りと履歴 | 星印でレシピを64件まで保存できます。最近の検索語は20件まで端末に残り、履歴画面から消去できます |
 | キー配置図 | US・JIS配列、テンキー、マウスの図から、空き・使用中・共有・競合を確認できます。キーを押すと操作名と登録元の候補が分かります |
@@ -69,12 +69,16 @@ TPS・MSPTの **「—」は未取得** を表します。初回受信前、サ�
 
 ### レシピ検索・キー設定・整理
 
+サバイバルとクリエイティブのインベントリにある「検索」で、レシピのない品も含むアイテム一覧を開けます。1ページは8列×5行です。品を選んで「作り方を見る」を押すと、対応する設備名と材料を確認できます。K からはレシピ一覧を直接開けます。
+
+クリエイティブでは「取り出す」で空きホットバーに1個、Shiftを押しながらで1スタックを追加します。空きがない場合は既存の品を上書きしません。
+
 | やりたいこと | 初期設定での操作 |
 |---|---|
 | 紙の作り方を調べる | **K** を押して `=minecraft:paper` を入力します。左の一覧で紙を選ぶと、右に材料と完成品が表示されます |
 | 手に持ったアイテムの用途を調べる | **K** で検索を開き、右上の「全レシピ」を押します |
 | 空きキーを探す | **操作設定 → キー割り当て → キー配置図** を開きます。右上でUS配列とJIS配列を切り替えられます |
-| 所持品を整理する | インベントリでレシピ本を閉じ、カーソルに何も持たずに **R** を押します。ホットバーを除く27枠が対象です |
+| 所持品を整理する | カーソルに何も持たずに「整理」を押すか、レシピ本を閉じて **R** を押します。ホットバーを除く27枠が対象です |
 | チェストを整理する | 通常のチェスト、ラージチェスト、樽を開き、カーソルを空にして **R** を押します。収納側だけを整理します |
 
 ### 範囲を確認してから掘る

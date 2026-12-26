@@ -99,6 +99,8 @@ public final class PrincipiaClient {
                 PacketDistributor.sendToServer(new SortInventory());
         });
         NeoForge.EVENT_BUS.addListener(KeyAtlas::attach);
+        NeoForge.EVENT_BUS.addListener(InventoryActions::attach);
+        NeoForge.EVENT_BUS.addListener(InventoryActions::position);
         NeoForge.EVENT_BUS.addListener(PrincipiaClient::tick);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
