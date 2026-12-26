@@ -16,6 +16,45 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 final class TargetHud {
     private static UUID target;
+    private static int scopedId=-1;
+    private static boolean zoom;
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SCOPES=
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("principia_insight","scopes"));
+
+    static void observeFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
+        if (e.usedConfiguredFov()) zoom=e.getFOV()>0 && e.getFOV()<=Minecraft.getInstance().options.fov().get()*.70;
+    }
+
+    private static boolean scoping(Minecraft mc) {
+        return mc.getCameraEntity()==mc.player && mc.options.getCameraType().isFirstPerson()
+                && (mc.player.isScoping() || mc.player.getUseItem().is(SCOPES)
+                || zoom && (!mc.player.getMainHandItem().isEmpty() || !mc.player.getOffhandItem().isEmpty()));
+    }
+
+    // HUD only. Never replace the game's pick result or extend interaction range.
+    private static Mob aimedMob(Minecraft mc) {
+        scopedId=-1;
+        if (!PrincipiaClient.mobHud.get()) return null;
+        if (mc.hitResult instanceof EntityHitResult hit)
+            return hit.getEntity() instanceof Mob mob ? mob : null;
+        if (!scoping(mc)) return null;
+        var player=mc.player;
+        var from=player.getEyePosition();
+        var to=player.pick(Inspection.RANGE,1,false).getLocation();
+        var hit=net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(player,from,to,
+                new AABB(from,to).inflate(1), e->e.isPickable() && !e.isSpectator(),from.distanceToSqr(to));
+        if (hit==null || !(hit.getEntity() instanceof Mob mob) || !mc.level.hasChunksAt(
+                net.minecraft.core.BlockPos.min(player.blockPosition(),mob.blockPosition()),
+                net.minecraft.core.BlockPos.max(player.blockPosition(),mob.blockPosition()))) return null;
+        scopedId=mob.getId();
+        return mob;
+    }
+
+    private static Mob displayed(Minecraft mc) {
+        if (scopedId!=-1) return scoping(mc) && mc.level.getEntity(scopedId) instanceof Mob mob ? mob : null;
+        return mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Mob mob ? mob : null;
+    }
     private static Inspection.Effects effects;
     private static int age, cooldown;
     private static BlockState block;
@@ -33,6 +72,8 @@ final class TargetHud {
         block=null;
         icon=ItemStack.EMPTY;
         cooldown=0;
+        scopedId=-1;
+        zoom=false;
     }
 
     static void accept(Inspection.Effects update) {
@@ -54,8 +95,8 @@ final class TargetHud {
             language=lang;
             revision=PrincipiaClient.revision;
         }
-        if (PrincipiaClient.mobHud.get() && mc.hitResult instanceof EntityHitResult hit
-                && hit.getEntity() instanceof Mob mob && mob.isAlive() && !mob.isInvisibleTo(mc.player)) {
+        Mob mob=aimedMob(mc);
+        if (mob!=null && mob.isAlive() && !mob.isInvisibleTo(mc.player)) {
             block=null;
             boolean changed=!mob.getUUID().equals(target);
             if (changed) {
@@ -119,6 +160,7 @@ final class TargetHud {
         var mc=Minecraft.getInstance();
         if (mc.screen!=null || mc.options.hideGui || mc.player==null || mc.level==null) return;
         var f=mc.font;
+        Mob mob=target==null ? null : displayed(mc);
         if (block!=null && mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK
                 && mc.level.isLoaded(hit.getBlockPos()) && block==mc.level.getBlockState(hit.getBlockPos())) {
             int h=detail.isEmpty()?30:40;
@@ -133,7 +175,7 @@ final class TargetHud {
             g.drawString(f,f.plainSubstrByWidth(source,width),x+31,22,0x80dbce);
             if (!detail.isEmpty()) g.drawString(f,f.plainSubstrByWidth(detail,width),x+31,32,
                     block.requiresCorrectToolForDrops() && !correct ? 0xff9788 : 0xc3d6eb);
-        } else if (target!=null && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Mob mob
+        } else if (target!=null && mob!=null
                 && target.equals(mob.getUUID()) && mob.isAlive() && !mob.isInvisibleTo(mc.player)) {
             boolean status=effects!=null && !effects.icons().isEmpty();
             int x=(g.guiWidth()-width-49)/2;

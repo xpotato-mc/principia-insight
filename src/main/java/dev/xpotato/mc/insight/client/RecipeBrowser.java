@@ -155,6 +155,7 @@ final class RecipeBrowser extends Screen {
         back=button(2,4,41,Component.translatable("insight.back"),this::goBack);
         mode=button(198,4,80,Component.empty(),()->{
             catalog=!catalog;
+            if (catalog && query.startsWith("=")) box.setValue(query.substring(1));
             pinned=reverse=false;
             reset();
         });
@@ -259,8 +260,8 @@ final class RecipeBrowser extends Screen {
     @Override public void tick() {
         if (minecraft.level == null || minecraft.player == null) { onClose(); return; }
         if (version != PrincipiaClient.revision
-                || !ItemStack.isSameItemSameComponents(held, minecraft.player.getMainHandItem())) reset();
-        if (catalog && take.visible && !creative()) take.visible=false;
+                || (!catalog && !ItemStack.isSameItemSameComponents(held, minecraft.player.getMainHandItem()))) reset();
+        if (catalog) take.visible=recipes.visible && creative();
         if (delay > 0) { delay--; return; }
         if (restoring!=null) {
             scan.step(256,1_500_000L);
@@ -338,6 +339,14 @@ final class RecipeBrowser extends Screen {
     private ItemStack option(Ingredient ingredient) {
         var items = ingredient.getItems();
         return items.length == 0 ? ItemStack.EMPTY : items[Math.floorMod(minecraft.level.getGameTime()/30, items.length)];
+    }
+
+    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy) {
+        if (mx<x || mx>=x+160 || my<y+25 || my>=y+151 || restoring!=null || dy==0)
+            return super.mouseScrolled(mx,my,dx,dy);
+        if (dy<0 && next.active) { scan.next(); refresh(0); }
+        if (dy>0 && prev.active) { scan.previous(); refresh(0); }
+        return true;
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {

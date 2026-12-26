@@ -104,6 +104,7 @@ public final class PrincipiaClient {
         NeoForge.EVENT_BUS.addListener(PrincipiaClient::tick);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,TargetHud::observeFov);
         NeoForge.EVENT_BUS.addListener(Selection::render);
         NeoForge.EVENT_BUS.addListener(Selection::attack);
         NeoForge.EVENT_BUS.addListener(Felling::render);

@@ -399,6 +399,22 @@ public final class InsightGameTests {
             h.assertTrue(level.isEmptyBlock(pos.above()) == (i==1), "data pack tag opt in");
             tick.run();
         }
+        var observer=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"Observer"));
+        observer.setPos(pos.getX()+.5,pos.getY()+10,pos.getZ()+.5);
+        observer.setXRot(0);
+        observer.setYRot(0);
+        var animal=net.minecraft.world.entity.EntityType.COW.create(level);
+        animal.setPos(observer.getX(),observer.getEyeY()-.5,observer.getZ()+12);
+        h.assertTrue(Inspection.visible(observer,animal),"scope sees an unobstructed animal");
+        var obstruction=pos.above(11).south(5);
+        level.setBlock(obstruction,Blocks.STONE.defaultBlockState(),2);
+        h.assertTrue(!Inspection.visible(observer,animal),"scope cannot see through stone");
+        level.removeBlock(obstruction,false);
+        observer.setYRot(90);
+        h.assertTrue(!Inspection.visible(observer,animal),"off-axis effect request");
+        observer.setYRot(0);
+        animal.setPos(observer.getX(),observer.getEyeY()-.5,observer.getZ()+98);
+        h.assertTrue(!Inspection.visible(observer,animal),"scope distance cap");
         if ("1".equals(System.getenv("INSIGHT_BENCH"))) {
             command.accept("pickup false");
             measure(h,p,pos,tick);

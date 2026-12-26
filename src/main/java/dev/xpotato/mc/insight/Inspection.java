@@ -16,6 +16,24 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public record Inspection(int entity) implements CustomPacketPayload {
     public static final List<String> KEYS = List.of("ore","stone","dig","tree","pickup","swap","deep");
+    public static final int RANGE=96;
+
+    static boolean visible(ServerPlayer player,Mob mob) {
+        if (!mob.isAlive() || mob.isInvisibleTo(player)) return false;
+        double distance=player.distanceToSqr(mob);
+        if (distance>RANGE*RANGE) return false;
+        if (distance>64) {
+            var from=player.getEyePosition();
+            if (mob.getBoundingBox().inflate(.35).clip(from,from.add(player.getLookAngle().scale(RANGE))).isEmpty())
+                return false;
+            var a=player.blockPosition();
+            var b=mob.blockPosition();
+            if (!player.level().hasChunksAt(net.minecraft.core.BlockPos.min(a,b),net.minecraft.core.BlockPos.max(a,b)))
+                return false;
+        }
+        return player.hasLineOfSight(mob);
+    }
+
     public static final int SETTINGS = -1;
     public static final Type<Inspection> TYPE = id("inspect");
     private static <T extends CustomPacketPayload> Type<T> id(String key) {
@@ -59,8 +77,7 @@ public record Inspection(int entity) implements CustomPacketPayload {
             int now=p.getServer().getTickCount();
             if (!p.connection.hasChannel(Effects.TYPE) || now<next.getOrDefault(p,0)) return;
             next.put(p,now+5);
-            if (p.level().getEntity(q.entity) instanceof Mob mob && mob.isAlive()
-                    && p.distanceToSqr(mob)<=64 && !mob.isInvisibleTo(p) && p.hasLineOfSight(mob))
+            if (p.level().getEntity(q.entity) instanceof Mob mob && visible(p,mob))
                 PacketDistributor.sendToPlayer(p,Effects.read(mob));
         }).playToClient(Flags.TYPE,StreamCodec.<FriendlyByteBuf,Flags>of(
                 (b,f)->{ b.writeByte(f.allowed); b.writeByte(f.active); },
