@@ -138,8 +138,8 @@ final class InsightSettings extends Screen {
         g.drawCenteredString(font,Component.literal("Insight  /  ").append(title),x,y-71,0xffdc98);
         g.drawCenteredString(font,text("world"),x,y-24,0x80dbce);
         if (!connected) g.drawCenteredString(font,text("no_server"),x,y+5,0xd2dce3);
-        else if (flags!=null) g.drawCenteredString(font,Component.translatable("insight.select",
-                PrincipiaClient.chain.getTranslatedKeyMessage()),x,y+39,0xb2dedb);
+        else if (flags!=null) g.drawCenteredString(font,Component.translatable("insight.preview_key",
+                PrincipiaClient.chain.getTranslatedKeyMessage()),x+56,y+39,0xb2dedb);
         else if (waiting>0) g.drawCenteredString(font,text("waiting"),x,y+5,0xd2dce3);
     }
 }

@@ -126,11 +126,11 @@ public final class InsightGameTests {
         var center=pos.above();
         for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1)))
             level.setBlock(cell,Blocks.STONE.defaultBlockState(),2);
-        for (var material : new Item[]{Items.WOODEN_PICKAXE,Items.DIAMOND_PICKAXE}) {
+        for (var material : new Item[]{Items.WOODEN_PICKAXE,Items.GOLDEN_PICKAXE,Items.STONE_PICKAXE,Items.IRON_PICKAXE,Items.DIAMOND_PICKAXE,Items.NETHERITE_PICKAXE}) {
             p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(material));
             for (var face:net.minecraft.core.Direction.values()) {
                 var plane=Insight.select(p,46,center,face);
-                h.assertTrue(plane.targets().size()==(material==Items.DIAMOND_PICKAXE?9:5),"plane size "+face);
+                h.assertTrue(plane.targets().size()==9,"plane size "+face);
                 for (var cell:plane.targets()) {
                     var v=cell.subtract(center);
                     h.assertTrue(v.getX()*face.getStepX()+v.getY()*face.getStepY()+v.getZ()*face.getStepZ()==0,
@@ -138,11 +138,19 @@ public final class InsightGameTests {
                 }
             }
         }
-        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.WOODEN_PICKAXE));
-        level.removeBlock(center.north(),false);
-        var cross=Insight.select(p,47,center,net.minecraft.core.Direction.UP);
-        h.assertTrue(cross.targets().size()==4 && !cross.targets().contains(center.north().east()),"cross around hole");
+        command.accept("deep true");
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_PICKAXE));
+        h.assertTrue(Insight.select(p,47,center,net.minecraft.core.Direction.UP).targets().size()==9,"iron stays shallow");
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_PICKAXE));
+        for (var face:net.minecraft.core.Direction.values()) {
+            var deep=Insight.select(p,48,center,face);
+            h.assertTrue(deep.targets().size()==18 && deep.targets().contains(center.relative(face.getOpposite()))
+                    && !deep.targets().contains(center.relative(face)),"back layer "+face);
+        }
+        level.removeBlock(center.north(),false);
+        var hole=Insight.select(p,49,center,net.minecraft.core.Direction.UP);
+        h.assertTrue(hole.targets().size()==16 && !hole.targets().contains(center.north().below()),"do not drill through gaps");
+        command.accept("deep false");
         Insight.cancel(p);
         for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1))) level.removeBlock(cell,false);
         var home=p.position();

@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public record Inspection(int entity) implements CustomPacketPayload {
-    public static final List<String> KEYS = List.of("ore","stone","dig","tree","pickup","swap");
+    public static final List<String> KEYS = List.of("ore","stone","dig","tree","pickup","swap","deep");
     public static final int SETTINGS = -1;
     public static final Type<Inspection> TYPE = id("inspect");
     private static <T extends CustomPacketPayload> Type<T> id(String key) {

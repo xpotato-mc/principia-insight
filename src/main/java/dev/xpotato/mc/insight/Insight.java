@@ -94,10 +94,10 @@ public final class Insight {
     }
 
     public static Action.Preview select(ServerPlayer p,int id,BlockPos root,Direction face) {
-        return runtime.plan(p,id,root.immutable(),face.getAxis());
+        return runtime.plan(p,id,root.immutable(),face);
     }
 
-    private Action.Preview plan(ServerPlayer p, int id, BlockPos root,Direction.Axis normal) {
+    private Action.Preview plan(ServerPlayer p, int id, BlockPos root,Direction normal) {
         stop(p);
         var none = new Action.Preview(id,List.of(),0);
         var level = p.serverLevel();
@@ -333,7 +333,7 @@ public final class Insight {
         final Set<BlockPos> seen = new HashSet<>();
         final Map<BlockPos,BlockState> targets = new LinkedHashMap<>();
         final int cap, reach, id, created;
-        final Direction.Axis normal;
+        final Direction normal;
         int paused;
         boolean interrupted;
         boolean confirmed, running;
@@ -357,7 +357,7 @@ public final class Insight {
             falling=null;
         }
 
-        Batch(ServerPlayer p, String key, BlockPos root, BlockState state, int id, Direction.Axis normal) {
+        Batch(ServerPlayer p, String key, BlockPos root, BlockState state, int id, Direction normal) {
             this.normal=normal;
             this.id = id;
             created = p.tickCount;
@@ -369,11 +369,11 @@ public final class Insight {
             slot = p.getInventory().selected;
             dimension = p.level().dimension();
             int g = grade(tool);
-            reach = tree ? 6+2*g : key.equals("dig") ? 5 : 3+g;
+            reach = tree ? 6+2*g : key.equals("dig") ? 5 : key.equals("stone") ? 7 : 3+g;
             int size = switch (key) {
                 case "tree" -> 5+2*g;
                 case "dig" -> g<=2 ? 3+g : 2*g+1;
-                case "stone" -> g<2 ? 5 : 9;
+                case "stone" -> g>=3 && enabled(p,"deep") ? 18 : 9;
                 default -> Math.min(16,4<<g);
             };
             cap = Math.min(limit.get(),size);
@@ -448,6 +448,16 @@ public final class Insight {
                 } else if (!accepts(p,pos,state)) continue;
                 targets.put(pos,state);
                 expand(pos);
+            }
+            if (key.equals("stone") && cap>9) {
+                // Only the cell immediately behind an accepted front cell can join layer two.
+                for (var front:List.copyOf(targets.keySet())) {
+                    if (targets.size()>=cap) break;
+                    var back=front.relative(normal.getOpposite());
+                    if (!l.isLoaded(back)) continue;
+                    var state=l.getBlockState(back);
+                    if (accepts(p,back,state)) targets.put(back,state);
+                }
             }
             queue.clear();
             seen.clear();
@@ -526,10 +536,9 @@ public final class Insight {
                     for (int dx=-1;dx<=1;dx++)
                         for (int dz=-1;dz<=1;dz++) offer(pos.offset(dx,dy,dz));
             } else if (key.equals("stone")) {
-                if (cap<=5 && !pos.equals(root)) return;
                 // Face-adjacent cells enter the queue first. Corners require a connected path.
                 for (var side:Direction.values()) {
-                    if (side.getAxis()==normal) continue;
+                    if (side.getAxis()==normal.getAxis()) continue;
                     var next=pos.relative(side);
                     if (Math.abs(next.getX()-root.getX())<=1 && Math.abs(next.getY()-root.getY())<=1
                             && Math.abs(next.getZ()-root.getZ())<=1) offer(next);
@@ -552,6 +561,7 @@ public final class Insight {
 
         boolean mine(ServerPlayer p) {
             var l = p.serverLevel();
+            if (key.equals("stone") && cap>9 && !enabled(p,"deep")) return false;
             if (pending == null) {
                 if (queue.isEmpty()) return false;
                 pending = queue.remove();

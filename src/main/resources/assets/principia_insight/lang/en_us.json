@@ -1,4 +1,6 @@
 {
+  "insight.deep": "2 layers (Dia+)",
+  "insight.preview_key": "%s to preview",
   "insight.through.on": "X-ray ON",
   "insight.through.off": "X-ray OFF",
   "insight.paused": "Paused | Return within 2 seconds",
