@@ -138,6 +138,11 @@ public final class InsightGameTests {
                 }
             }
         }
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.WOODEN_PICKAXE));
+        level.removeBlock(center.north(),false);
+        var cross=Insight.select(p,47,center,net.minecraft.core.Direction.UP);
+        h.assertTrue(cross.targets().size()==4 && !cross.targets().contains(center.north().east()),"cross around hole");
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_PICKAXE));
         Insight.cancel(p);
         for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1))) level.removeBlock(cell,false);
         var home=p.position();

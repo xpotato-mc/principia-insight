@@ -526,6 +526,7 @@ public final class Insight {
                     for (int dx=-1;dx<=1;dx++)
                         for (int dz=-1;dz<=1;dz++) offer(pos.offset(dx,dy,dz));
             } else if (key.equals("stone")) {
+                if (cap<=5 && !pos.equals(root)) return;
                 // Face-adjacent cells enter the queue first. Corners require a connected path.
                 for (var side:Direction.values()) {
                     if (side.getAxis()==normal) continue;
@@ -611,6 +612,8 @@ public final class Insight {
                 return true;
             }
             // Recheck actual support after cutting, independent of scheduled distance updates.
+            if (paused>0 && !queue.isEmpty() && !queue.peek().closerToCenterThan(p.position(),reach))
+                return pause(p);
             if (++stage==1 || paused>0) {
                 var supported=new Canopy(l,List.of()).supported(queue);
                 queue.removeIf(supported::contains);

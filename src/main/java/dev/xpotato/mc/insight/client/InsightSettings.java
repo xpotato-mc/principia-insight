@@ -20,6 +20,7 @@ final class InsightSettings extends Screen {
 
     static void accept(Inspection.Flags state) {
         if (Minecraft.getInstance().screen instanceof InsightSettings screen && !screen.history) {
+            screen.connected=true;
             screen.flags=state;
             screen.waiting=0;
             screen.rebuildWidgets();

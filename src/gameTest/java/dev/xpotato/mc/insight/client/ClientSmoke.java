@@ -20,6 +20,15 @@ public final class ClientSmoke {
         var mc=Minecraft.getInstance();
         if (mc.getOverlay()!=null || (step==0 && !(mc.screen instanceof TitleScreen))) return;
         if (step==0) mc.setScreen(new InsightSettings(mc.screen));
+        if (step==10) {
+            InsightSettings.accept(new dev.xpotato.mc.insight.Inspection.Flags(31,1));
+            var labels=mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(b->((net.minecraft.client.gui.components.Button)b).getMessage().getString()).toList();
+            if (!labels.contains(Component.translatable("insight.ore").getString()+" ON")
+                    || !labels.contains(Component.translatable("insight.stone").getString()+" OFF")
+                    || !labels.contains(Component.translatable("insight.swap").getString()+" "
+                    +Component.translatable("insight.locked").getString())) throw new AssertionError("world flags");
+        }
         if (step==20) {
             if (!(mc.screen instanceof InsightSettings)) throw new AssertionError("settings");
             var before=PerformanceHud.label().getString();
