@@ -52,7 +52,13 @@ final class InventoryActions extends Button {
         update();
         if (!active) return;
         var mc=Minecraft.getInstance();
-        if (search) mc.setScreen(new RecipeBrowser(true));
+        if (search) {
+            // End the vanilla container lifecycle (especially the creative picker) before browsing.
+            if (mc.screen!=owner || mc.player.containerMenu!=owner.getMenu()) return;
+            owner.onClose();
+            if (mc.player!=null && mc.level!=null && mc.screen==null)
+                mc.setScreen(new RecipeBrowser(true));
+        }
         else if (mc.player.containerMenu==mc.player.inventoryMenu)
             PacketDistributor.sendToServer(new SortInventory());
     }

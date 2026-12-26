@@ -92,7 +92,9 @@ final class RecipeBrowser extends Screen {
     }
 
     private void takeItem() {
-        if (!creative() || !catalog || scan.count()==0 || !minecraft.player.containerMenu.getCarried().isEmpty()) return;
+        if (!creative() || !catalog || scan.count()==0 || restoring!=null
+                || minecraft.player.containerMenu!=minecraft.player.inventoryMenu
+                || !minecraft.player.containerMenu.getCarried().isEmpty()) return;
         var inventory=minecraft.player.getInventory();
         for (int slot=0;slot<9;slot++) {
             if (!inventory.getItem(slot).isEmpty()) continue;
@@ -261,7 +263,10 @@ final class RecipeBrowser extends Screen {
         if (minecraft.level == null || minecraft.player == null) { onClose(); return; }
         if (version != PrincipiaClient.revision
                 || (!catalog && !ItemStack.isSameItemSameComponents(held, minecraft.player.getMainHandItem()))) reset();
-        if (catalog) take.visible=recipes.visible && creative();
+        if (catalog) {
+            take.visible=recipes.visible && creative();
+            take.active=restoring==null && minecraft.player.containerMenu==minecraft.player.inventoryMenu;
+        }
         if (delay > 0) { delay--; return; }
         if (restoring!=null) {
             scan.step(256,1_500_000L);
