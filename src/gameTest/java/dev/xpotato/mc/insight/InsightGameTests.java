@@ -605,6 +605,12 @@ public final class InsightGameTests {
                 if (success) {
                     count++;
                     boolean capped=logs.size()>32;
+                    p.setPos(origin.getX()+.5,origin.getY()-2,origin.getZ()+3.5);
+                    var slope=Insight.select(p,82,origin);
+                    h.assertTrue(capped ? slope.targets().isEmpty() : slope.logs()==logs.size(),
+                            "slope "+key.location()+" seed "+seed+" "+slope.logs()+"/"+logs.size());
+                    Insight.cancel(p);
+                    p.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+3.5);
                     for (var target:logs) {
                         if (target.getY()>origin.getY()+5 || !p.canInteractWithBlock(target,0)) continue;
                         var bent=Insight.select(p,81,target);

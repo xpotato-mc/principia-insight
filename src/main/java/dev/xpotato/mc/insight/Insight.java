@@ -508,6 +508,7 @@ public final class Insight {
             visited.add(root);
             BlockPos best=null;
             boolean tie=false;
+            BlockPos grounded=null;
             while (!frontier.isEmpty()) {
                 var pos=frontier.remove();
                 if (upright(l.getBlockState(pos))) {
@@ -518,6 +519,10 @@ public final class Insight {
                         gap++;
                     }
                     if (l.isLoaded(below) && l.getBlockState(below).is(BlockTags.DIRT)) {
+                        if (gap==0) {
+                            if (grounded!=null) return null;
+                            grounded=pos;
+                        }
                         if (best==null || pos.getY()<best.getY()) {
                             best=pos;
                             tie=false;
@@ -528,12 +533,13 @@ public final class Insight {
                     var next=pos.offset(dx,dy,dz);
                     if (visited.contains(next) || !l.isLoaded(next)
                             || !l.getBlockState(next).is(original.getBlock())) continue;
-                    if (visited.size()>=cap || Placed.has(l,next)) return null;
+                    if (root.getY()-next.getY()>reach || radius(next)>Math.min(6,reach)
+                            || visited.size()>=cap || Placed.has(l,next)) return null;
                     visited.add(next);
                     frontier.add(next);
                 }
             }
-            return tie ? null : best;
+            return tie || (grounded!=null && !grounded.equals(best)) ? null : best;
         }
 
         boolean trunk(ServerPlayer p) {
@@ -578,7 +584,6 @@ public final class Insight {
                 int y=pos.getY();
                 highest=Math.max(highest,y);
                 boolean leafy=false,continues=false;
-                int nearbyLeaves=0;
                 int span=radius(pos);
                 // Acacia bends one level at a time. Cherry forks can run horizontally.
                 // Never follow a limb down into a neighbouring tree.
@@ -588,7 +593,6 @@ public final class Insight {
                     var next=pos.offset(dx,dy,dz);
                     if (!l.isLoaded(next)) return false;
                     var state=l.getBlockState(next);
-                    if (foliage(state)) nearbyLeaves++;
                     if (steps==1) {
                         if (state.is(BlockTags.PLANKS)) return reject("structure");
                         if (foliage(state)) {
@@ -614,7 +618,7 @@ public final class Insight {
                     logs.add(next);
                 }
                 // A bare bridge within a fork is valid, but an exposed beam end is not.
-                if (span>0 && !continues && !leafy && nearbyLeaves<3) return reject("branch");
+                if (span>0 && !continues && !leafy) return reject("branch");
             }
             height=targets.size();
             reason="crown";
@@ -702,11 +706,17 @@ public final class Insight {
             return top && natural.size()>=4;
         }
 
+        private boolean horizontalReach(ServerPlayer p,BlockPos pos) {
+            double dx=pos.getX()+.5-p.getX(),dz=pos.getZ()+.5-p.getZ();
+            return dx*dx+dz*dz<=reach*reach;
+        }
+
         boolean safe(ServerPlayer p, BlockPos pos) {
             var l = p.serverLevel();
             return !underfoot(p,pos) && (running || (wide
                     ? radius(pos)<=7 && pos.getY()>=base.getY() && pos.getY()<=base.getY()+37
-                    : tree ? radius(pos)<=Math.min(9,reach) && pos.getY()>=base.getY()-1
+                    : tree ? horizontalReach(p,pos)
+                            && radius(pos)<=Math.min(9,reach) && pos.getY()>=base.getY()-1
                             && pos.getY()<=base.getY()+reach+5
                     : pos.closerToCenterThan(p.position(),reach)))
                     && l.isLoaded(pos) && l.shouldTickBlocksAt(pos) && !Placed.has(l,pos) && l.mayInteract(p,pos);
