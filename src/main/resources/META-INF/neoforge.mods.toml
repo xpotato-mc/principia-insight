@@ -30,3 +30,6 @@ type="optional"
 versionRange="[0.1.1-dev,0.2)"
 ordering="AFTER"
 side="BOTH"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"

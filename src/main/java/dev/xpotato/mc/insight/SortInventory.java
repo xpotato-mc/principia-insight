@@ -84,11 +84,8 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
         }
 
         private static boolean distinctHalves(CompoundContainer pair) {
-            for(int i=0;i<27;i++) {
-                var stack=pair.getItem(i);
-                if (!stack.isEmpty() && stack==pair.getItem(i+27)) return false;
-            }
-            return true;
+            return pair.container1!=pair.container2 && pair.container1.getContainerSize()==27
+                    && pair.container2.getContainerSize()==27;
         }
 
         // Plan all changes before writing. The last nine menu slots (hotbar) are never included.

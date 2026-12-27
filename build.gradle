@@ -11,6 +11,7 @@ sourceSets {
     }
 }
 neoForge {
+    accessTransformers.from("src/main/resources/META-INF/accesstransformer.cfg")
     version = neoforge_version
     mods {
         principia_insight {

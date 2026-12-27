@@ -135,6 +135,10 @@ public final class InsightGameTests {
         h.assertTrue(!new SortInventory.Chest(13,alias.getStateId()).apply(sorter)
                 && !new SortInventory.Chest(13,alias.getStateId(),rows,0,-1).apply(sorter)
                 && half.getItem(26).getCount()==5 && half.getItem(0).isEmpty(),"reject aliased double chest");
+        half.clearContent();
+        h.assertTrue(!new SortInventory.Chest(13,alias.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
+                && half.isEmpty() && bag.getItem(9).is(Items.APPLE),"reject empty aliased halves");
+        half.setItem(26,new ItemStack(Items.STONE,5));
         alias.removed(sorter);
         var restricted=new net.minecraft.world.SimpleContainer(27) {
             @Override public boolean canPlaceItem(int i,ItemStack stack) { return false; }
