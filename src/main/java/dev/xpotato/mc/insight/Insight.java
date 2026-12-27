@@ -533,8 +533,10 @@ public final class Insight {
                     var next=pos.offset(dx,dy,dz);
                     if (visited.contains(next) || !l.isLoaded(next)
                             || !l.getBlockState(next).is(original.getBlock())) continue;
-                    if (root.getY()-next.getY()>reach || radius(next)>Math.min(6,reach)
-                            || visited.size()>=cap || Placed.has(l,next)) return null;
+                    // A far limb can extend beyond the click-centred search window.
+                    // Only the forward pass from the stem validates the full span.
+                    if (root.getY()-next.getY()>reach || radius(next)>Math.min(6,reach)) continue;
+                    if (visited.size()>=cap || Placed.has(l,next)) return null;
                     visited.add(next);
                     frontier.add(next);
                 }
