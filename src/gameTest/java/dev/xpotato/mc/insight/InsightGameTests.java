@@ -144,18 +144,20 @@ public final class InsightGameTests {
         var restricted=new net.minecraft.world.SimpleContainer(27) {
             @Override public boolean canPlaceItem(int i,ItemStack stack) { return false; }
         };
+        h.assertTrue(!SortInventory.accepts(new net.minecraft.world.inventory.Slot(restricted,0,0,0),
+                new ItemStack(Items.APPLE)),"respect container placement rule");
         var separate=net.minecraft.world.inventory.ChestMenu.sixRows(14,bag,
                 new net.minecraft.world.CompoundContainer(restricted,half));
         sorter.containerMenu=separate;
         h.assertTrue(!new SortInventory.Chest(14,separate.getStateId()).apply(sorter)
-                && restricted.isEmpty() && half.getItem(26).getCount()==5,"respect container placement rule");
+                && restricted.isEmpty() && half.getItem(26).getCount()==5,"reject foreign chest half");
         h.assertTrue(!new SortInventory.Chest(14,separate.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
                 && restricted.isEmpty() && half.getItem(0).isEmpty(),"reject foreign container during transfer");
         separate.removed(sorter);
         level.setBlockAndUpdate(pos.east(),Blocks.CHEST.defaultBlockState());
-        var other=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos.east());
+        var secondChest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos.east());
         var full=net.minecraft.world.inventory.ChestMenu.sixRows(15,bag,
-                new net.minecraft.world.CompoundContainer(half,other));
+                new net.minecraft.world.CompoundContainer(half,secondChest));
         sorter.containerMenu=full;
         h.assertTrue(new SortInventory.Chest(15,full.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
                 && half.getItem(0).is(Items.APPLE) && bag.getItem(9).isEmpty(),"transfer to two distinct chests");

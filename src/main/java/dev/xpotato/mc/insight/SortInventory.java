@@ -68,7 +68,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                 // A mod may wrap the same backing container twice. Applying two independently
                 // planned writes to one slot can destroy items.
                 if (!distinctHalves(pair)) return false;
-            } else if (size!=27 || (box.getClass()!=ChestBlockEntity.class && box.getClass()!=BarrelBlockEntity.class && box!=player.getEnderChestInventory())) return false;
+            } else if (size!=27 || (!vanillaChest(box) && box.getClass()!=BarrelBlockEntity.class && box!=player.getEnderChestInventory())) return false;
             if (m.getRowCount()*9!=size || m.slots.size()!=size+36 || operation>2*(size+27)) return false;
             for (int i=0;i<size;i++) {
                 var slot=m.getSlot(i);
@@ -85,8 +85,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
 
         private static boolean distinctHalves(CompoundContainer pair) {
             return pair.container1!=pair.container2
-                    && pair.container1.getClass()==ChestBlockEntity.class
-                    && pair.container2.getClass()==ChestBlockEntity.class
+                    && vanillaChest(pair.container1) && pair.container1.getClass()==pair.container2.getClass()
                     && pair.container1.getContainerSize()==27
                     && pair.container2.getContainerSize()==27;
         }
@@ -126,7 +125,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                             matched=true;
                         } else if (!target.isEmpty()) continue;
                         var slot=menu.getSlot(j);
-                        if (!slot.mayPlace(source) || !slot.container.canPlaceItem(slot.getContainerSlot(),source)) continue;
+                        if (!accepts(slot,source)) continue;
                         int capacity=Math.min(source.getMaxStackSize(),slot.getMaxStackSize(source))-target.getCount();
                         if (capacity<=0) continue;
                         int moved=Math.min(left,capacity);
@@ -147,6 +146,15 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
             menu.broadcastChanges();
             return true;
         }
+    }
+
+    private static boolean vanillaChest(Container box) {
+        return box.getClass()==ChestBlockEntity.class
+                || box.getClass()==net.minecraft.world.level.block.entity.TrappedChestBlockEntity.class;
+    }
+
+    static boolean accepts(net.minecraft.world.inventory.Slot slot, ItemStack stack) {
+        return slot.mayPlace(stack) && slot.container.canPlaceItem(slot.getContainerSlot(),stack);
     }
 
     private static boolean pack(Container inv,int start,int size,net.minecraft.world.inventory.AbstractContainerMenu menu,SortOrder order,int locks) {
@@ -173,7 +181,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
             var slot=menu.getSlot(i);
             var next=arranged[i];
             if (next.isEmpty()) continue;
-            if (!slot.mayPlace(next) || !inv.canPlaceItem(i,next)
+            if (!accepts(slot,next)
                     || next.getCount()>slot.getMaxStackSize(next)) return false;
         }
         boolean changed = false;
