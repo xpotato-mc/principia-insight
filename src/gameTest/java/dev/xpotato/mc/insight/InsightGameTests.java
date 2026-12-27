@@ -403,6 +403,7 @@ public final class InsightGameTests {
         advance.accept(25);
         for (var block:plan.targets()) h.assertTrue(level.isEmptyBlock(block),"preview and harvest agree at "+block);
         treeShapes(h,p,pos,advance);
+        generatedTrees(h,p,pos.above(9));
         var wideAxe=new ItemStack(Items.DIAMOND_AXE);
         p.setItemInHand(InteractionHand.MAIN_HAND,wideAxe);
         var bases=java.util.List.of(pos,pos.east(),pos.south(),pos.east().south());
@@ -578,6 +579,55 @@ public final class InsightGameTests {
         com.mojang.logging.LogUtils.getLogger().info("XP_INSIGHT_OK");
         h.succeed();
     }
+    private static void generatedTrees(GameTestHelper h,FakePlayer p,BlockPos origin) {
+        var level=h.getLevel();
+        var home=p.position();
+        var features=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        p.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+3.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_AXE));
+        var failures=new java.util.ArrayList<String>();
+        for (var key:java.util.List.of(net.minecraft.data.worldgen.features.TreeFeatures.ACACIA,
+                net.minecraft.data.worldgen.features.TreeFeatures.CHERRY)) {
+            var feature=features.getHolderOrThrow(key).value();
+            int count=0;
+            for (int seed=0;seed<24;seed++) {
+                level.setBlock(origin.below(),Blocks.DIRT.defaultBlockState(),2);
+                boolean success=feature.place(level,level.getChunkSource().getGenerator(),
+                        net.minecraft.util.RandomSource.create(seed),origin);
+                var cells=new java.util.ArrayList<BlockPos>();
+                var logs=new java.util.ArrayList<BlockPos>();
+                for (var cell:BlockPos.betweenClosed(origin.offset(-11,0,-11),origin.offset(11,17,11))) {
+                    var state=level.getBlockState(cell);
+                    if (state.isAir()) continue;
+                    cells.add(cell.immutable());
+                    if (state.is(net.minecraft.tags.BlockTags.LOGS)) logs.add(cell.immutable());
+                }
+                if (success) {
+                    count++;
+                    for(int cut=0;cut<=1;cut++) {
+                        var click=origin.above(cut);
+                        if (!logs.contains(click)) break;
+                        var plan=Insight.select(p,100+seed,click);
+                        if (plan.logs()!=logs.size() || !plan.targets().containsAll(logs)) {
+                            failures.add(key.location().getPath()+"/"+seed+"/"+cut+"="+plan.logs()+" of "+logs.size());
+                            if (failures.size()<=3) System.out.println("TREE_FAIL "+failures.getLast()+" "+logs.stream()
+                                    .map(b->b.subtract(origin).toShortString()).toList());
+                        }
+                        Insight.cancel(p);
+                        level.removeBlock(click,false);
+                        logs.remove(click);
+                    }
+                }
+                for(var cell:cells) level.setBlock(cell,Blocks.AIR.defaultBlockState(),2);
+            }
+            System.out.println("TREE_SCAN "+key.location()+" count="+count+" failures="+failures.size());
+            h.assertTrue(count>=20,"generated trees "+key.location());
+        }
+        level.removeBlock(origin.below(),false);
+        p.setPos(home.x,home.y,home.z);
+        h.assertTrue(failures.isEmpty(),"generated tree misses "+failures.size()+" "+failures.stream().limit(6).toList());
+    }
+
     private static void treeShapes(GameTestHelper h,FakePlayer p,BlockPos pos,java.util.function.IntConsumer advance) {
         var level=h.getLevel();
         for (int shape=0;shape<3;shape++) {
