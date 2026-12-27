@@ -45,6 +45,7 @@ processResources {
 }
 tasks.named('check') { dependsOn 'compileGameTestJava', ':search:contractTest' }
 jar {
+    from 'LICENSE'
     archiveBaseName = "principia-insight-neoforge-${minecraft_version}"
     duplicatesStrategy = DuplicatesStrategy.FAIL
     from project(':search').sourceSets.main.output

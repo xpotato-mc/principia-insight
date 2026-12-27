@@ -5,7 +5,9 @@
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
 [![Beta CI checks](docs/badges/checks.svg)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
-[![License All Rights Reserved](docs/badges/license.svg)](src/main/resources/META-INF/neoforge.mods.toml)
+[![License All Rights Reserved](docs/badges/license.svg)](LICENSE)
+
+[MOD パックへの同梱条件 / Modpack permissions](docs/distribution.md)
 
 Minecraft Java Editionで、木を切る前にどの原木と葉が一緒に落ちるかを確認できるMODです。レシピ検索、キーの競合確認、収納の整理、負荷表示も1本のJARにまとめています。
 
