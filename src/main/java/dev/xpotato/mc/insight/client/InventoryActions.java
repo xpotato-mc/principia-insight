@@ -26,6 +26,9 @@ final class InventoryActions extends Button {
     private static ModConfigSpec.EnumValue<Layout> layout;
     private static final Group[] GROUPS=Group.values();
     private static final Layout[] LAYOUTS=Layout.values();
+    private static ModConfigSpec.EnumValue<Group> storageGroup;
+    private static ModConfigSpec.EnumValue<Layout> storageLayout;
+    private final boolean storage;
     private final Action action;
     private final AbstractContainerScreen<?> owner;
     private Group shownGroup;
@@ -34,6 +37,8 @@ final class InventoryActions extends Button {
     static void configure(ModConfigSpec.Builder config) {
         group=config.defineEnum("sortGroup",Group.ITEM);
         layout=config.defineEnum("sortLayout",Layout.PACK);
+        storageGroup=config.defineEnum("storageGroup",Group.ITEM);
+        storageLayout=config.defineEnum("storageLayout",Layout.PACK);
         locked=config.comment("Insight operations only. Bits 0 to 26 protect backpack slots 9 to 35. Vanilla clicks are unaffected.")
                 .defineInRange("lockedBackpackSlots",0,0,(1<<27)-1);
         InventoryGestures.configure(config);
@@ -48,10 +53,15 @@ final class InventoryActions extends Button {
 
     static SortOrder order() { return new SortOrder(group.get(),layout.get()); }
 
-    private InventoryActions(AbstractContainerScreen<?> owner,Action action) {
-        super(0,0,action==Action.SEARCH?34:owner instanceof InventoryScreen?14:16,action==Action.SEARCH || owner instanceof InventoryScreen?14:16,
+    static SortOrder order(boolean storage) {
+        return storage ? new SortOrder(storageGroup.get(),storageLayout.get()) : order();
+    }
+
+    private InventoryActions(AbstractContainerScreen<?> owner,Action action,boolean storage) {
+        super(0,0,action==Action.SEARCH?34:owner instanceof InventoryScreen?14:owner instanceof ContainerScreen?12:16,action==Action.SEARCH || owner instanceof InventoryScreen?14:owner instanceof ContainerScreen?12:16,
                 action==Action.SEARCH?Component.translatable("insight.open_search"):Component.empty(),
                 button->((InventoryActions)button).invoke(),DEFAULT_NARRATION);
+        this.storage=storage;
         this.action=action;
         this.owner=owner;
         update();
@@ -62,12 +72,32 @@ final class InventoryActions extends Button {
         if (owner instanceof ContainerScreen box) {
             if (box.getMenu().getRowCount()!=3 && box.getMenu().getRowCount()!=6) return;
         } else if (owner instanceof InventoryScreen || owner instanceof CreativeModeInventoryScreen)
-            event.addListener(new InventoryActions(owner,Action.SEARCH));
+            event.addListener(new InventoryActions(owner,Action.SEARCH,false));
         else return;
-        event.addListener(new InventoryActions(owner,Action.GROUP));
-        event.addListener(new InventoryActions(owner,Action.LAYOUT));
-        event.addListener(new InventoryActions(owner,Action.RUN));
-        if (owner instanceof ContainerScreen) event.addListener(new InventoryActions(owner,Action.DEPOSIT));
+        if (owner instanceof ContainerScreen) {
+            addSortRow(event,owner,true);
+            event.addListener(new InventoryActions(owner,Action.DEPOSIT,true));
+        }
+        addSortRow(event,owner,false);
+    }
+
+    private static void addSortRow(ScreenEvent.Init.Post event,AbstractContainerScreen<?> owner,boolean storage) {
+        event.addListener(new InventoryActions(owner,Action.GROUP,storage));
+        event.addListener(new InventoryActions(owner,Action.LAYOUT,storage));
+        event.addListener(new InventoryActions(owner,Action.RUN,storage));
+    }
+
+    // The gap between the two slot grids is only 14 GUI pixels high.
+    static int rowY(int rows,boolean storage) {
+        return storage ? 3 : rows*18+18;
+    }
+
+    static void send(ContainerScreen screen,boolean storage,boolean deposit) {
+        var menu=screen.getMenu();
+        int action=deposit ? SortInventory.Chest.DEPOSIT
+                : storage ? SortInventory.Chest.STORAGE : SortInventory.Chest.BACKPACK;
+        PacketDistributor.sendToServer(new SortInventory.Chest(menu.containerId,menu.getStateId(),
+                order(storage),locks(),action));
     }
 
     static void position(ScreenEvent.Render.Pre event) {
@@ -75,7 +105,9 @@ final class InventoryActions extends Button {
         for (var child:event.getScreen().children()) if (child instanceof InventoryActions action) action.update();
     }
 
-    private void describe(boolean chest) {
+    private void describe() {
+        var group=storage?storageGroup:InventoryActions.group;
+        var layout=storage?storageLayout:InventoryActions.layout;
         if (shownGroup==group.get() && shownLayout==layout.get()) return;
         shownGroup=group.get();
         shownLayout=layout.get();
@@ -84,11 +116,11 @@ final class InventoryActions extends Button {
         var message=switch(action) {
             case GROUP -> Component.translatable("insight.sort.choose_group",g);
             case LAYOUT -> Component.translatable("insight.sort.choose_layout",l);
-            case RUN -> Component.translatable(chest?"insight.sort.storage":"insight.sort.backpack",g,l);
+            case RUN -> Component.translatable(storage?"insight.sort.storage":"insight.sort.backpack",g,l);
             case DEPOSIT -> Component.translatable("insight.sort.deposit");
             default -> throw new IllegalStateException();
         };
-        if ((action==Action.RUN || action==Action.DEPOSIT) && !(owner instanceof CreativeModeInventoryScreen))
+        if (action==Action.RUN && !storage && !(owner instanceof CreativeModeInventoryScreen))
             message.append("\n").append(Component.translatable("insight.sort.lock_hint"));
         setMessage(message);
         setTooltip(Tooltip.create(message));
@@ -99,7 +131,7 @@ final class InventoryActions extends Button {
         boolean creative=owner instanceof CreativeModeInventoryScreen;
         boolean chest=owner instanceof ContainerScreen;
         int left=owner.getGuiLeft(),top=owner.getGuiTop();
-        visible=player!=null && (!(owner instanceof InventoryScreen inv) ||
+        visible=(chest || player!=null) && (!(owner instanceof InventoryScreen inv) ||
                 !inv.getRecipeBookComponent().isVisible() || owner.width>=379);
         if (action==Action.SEARCH) {
             setPosition(creative?left+197:left+137,creative?top+4:top+50);
@@ -107,14 +139,17 @@ final class InventoryActions extends Button {
             return;
         }
         if (creative) visible &= ((CreativeModeInventoryScreen)owner).isInventoryOpen();
-        if (chest && player!=null && player.isCreative()) visible=false;
         int offset=(action.ordinal()-1)*(getWidth()+2);
-        if (chest && left+248>owner.width) {
-            // Keep the deposit button reachable at the minimum GUI width.
-            setPosition(left+178,top+3+offset);
-        } else setPosition(left+(creative?197:chest?178:125)+offset,top+(creative?20:chest?3:66));
-        describe(chest);
-        active=visible && ((action!=Action.RUN && action!=Action.DEPOSIT) || (!player.isSpectator() && player.containerMenu.getCarried().isEmpty()
+        if (owner instanceof ContainerScreen box) {
+            if (action==Action.DEPOSIT && player!=null && player.isCreative()) visible=false;
+            int x=left+128;
+            if (storage && Minecraft.getInstance().font.width(owner.getTitle())>100 && left+234<=owner.width)
+                x=left+178;
+            setPosition(x+(action==Action.DEPOSIT ? (x==left+128?-16:42) : offset),
+                    top+rowY(box.getMenu().getRowCount(),storage));
+        } else setPosition(left+(creative?197:125)+offset,top+(creative?20:66));
+        describe();
+        active=visible && player!=null && ((action!=Action.RUN && action!=Action.DEPOSIT) || (!player.isSpectator() && player.containerMenu.getCarried().isEmpty()
                 && (chest?player.connection.hasChannel(SortInventory.Chest.TYPE):player.connection.hasChannel(SortInventory.TYPE))));
     }
 
@@ -167,17 +202,18 @@ final class InventoryActions extends Button {
                 if (mc.player!=null && mc.level!=null && mc.screen==null) mc.setScreen(new RecipeBrowser(true));
             }
             case GROUP -> {
+                var group=storage?storageGroup:InventoryActions.group;
                 group.set(GROUPS[(shownGroup.ordinal()+1)%GROUPS.length]);
                 group.save();
             }
             case LAYOUT -> {
+                var layout=storage?storageLayout:InventoryActions.layout;
                 layout.set(LAYOUTS[(shownLayout.ordinal()+1)%LAYOUTS.length]);
                 layout.save();
             }
             case RUN, DEPOSIT -> {
-                var menu=mc.player.containerMenu;
-                if (owner instanceof ContainerScreen)
-                    PacketDistributor.sendToServer(new SortInventory.Chest(menu.containerId,menu.getStateId(),order(),locks(),action==Action.DEPOSIT?-1:0));
+                if (owner instanceof ContainerScreen box)
+                    send(box,storage,action==Action.DEPOSIT);
                 else if (mc.player.inventoryMenu.getCarried().isEmpty())
                     PacketDistributor.sendToServer(new SortInventory(order(),locks()));
             }

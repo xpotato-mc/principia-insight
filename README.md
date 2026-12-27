@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.4-beta.2](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.2)
+[![Release 0.1.4-beta.3](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.3)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.2/principia-insight-neoforge-1.21.1-0.1.4-beta.2.jar)**　[0.1.4-beta.2 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.2)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.3/principia-insight-neoforge-1.21.1-0.1.4-beta.3.jar)**　[0.1.4-beta.3 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.3)
 
 ## 収納を探す・整理する
 
@@ -57,7 +57,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 耐久保護と自動交換 | 一括作業では残り耐久が1以下の道具を使いません。自動交換を有効にすると、同じアイテムIDで幸運・シルクタッチの有無が一致する予備に持ち替えます |
 | 広域回収 | 初期半径は4ブロックです。回収待ち時間、所有権、所持品の空きを確認してアイテムを拾います |
 
-クリエイティブでは「サバイバルインベントリ」タブの整理アイコンでメイン27枠を整理できます。クリエイティブでの収納整理と観戦モードでの整理は対象外です。一括作業と広域回収はサバイバル専用です。管理者は[サーバー設定](docs/server.md)で各機能の許可、破壊数の上限、回収半径を変更できます。
+クリエイティブでは「サバイバルインベントリ」タブの整理アイコンでメイン27枠を整理できます。クリエイティブでもチェストを開いて整理できます。観戦モードでは整理できません。一括作業と広域回収はサバイバル専用です。管理者は[サーバー設定](docs/server.md)で各機能の許可、破壊数の上限、回収半径を変更できます。
 
 ### 他MODとの連携
 
@@ -75,7 +75,7 @@ TPS・MSPTの **「—」は未取得** を表します。初回受信前、サ�
 
 ### 整理アイコンの使い方
 
-左から **分け方 → 並べ方 → 実行** の順です。アイコンにカーソルを合わせると現在の設定と対象が分かります。例えば食料と建材を別の行に並べるには、「ジャンル」「分類ごとに横一列」を選び、右端を押します。選択は保存され、Rキーにも反映されます。
+チェストを開くと、上の見出しで収納、下の見出しで所持品27枠を別々に整理できます。設定も別々に保存します。各段の3個の整理アイコンは左から **分け方 → 並べ方 → 実行** の順です。アイコンにカーソルを合わせると現在の設定と対象が分かります。例えば食料と建材を別の行に並べるには、「ジャンル」「分類ごとに横一列」を選び、右端を押します。選択は保存され、Rキーにも反映されます。
 
 ### レシピ検索・キー設定・整理
 

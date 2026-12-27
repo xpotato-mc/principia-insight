@@ -56,6 +56,29 @@ public final class InsightGameTests {
         sorter.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
         level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
         var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos);
+        creativeSorter.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+        var creativeMenu=net.minecraft.world.inventory.ChestMenu.threeRows(17,creativeBag,chest);
+        creativeSorter.containerMenu=creativeMenu;
+        chest.setItem(23,new ItemStack(Items.BREAD,7));
+        creativeBag.setItem(35,new ItemStack(Items.APPLE,4));
+        h.assertTrue(new SortInventory.Chest(17,creativeMenu.getStateId()).apply(creativeSorter)
+                && chest.getItem(0).getCount()==7 && creativeBag.getItem(35).getCount()==4,"creative chest only");
+        int creativeState=creativeMenu.getStateId();
+        var sortBag=new SortInventory.Chest(17,creativeState,SortOrder.DEFAULT,3,SortInventory.Chest.BACKPACK);
+        creativeMenu.setCarried(new ItemStack(Items.STICK));
+        h.assertTrue(!sortBag.apply(creativeSorter),"chest cursor blocks backpack");
+        creativeMenu.setCarried(ItemStack.EMPTY);
+        h.assertTrue(!new SortInventory.Chest(17,creativeState+1,SortOrder.DEFAULT,3,SortInventory.Chest.BACKPACK)
+                .apply(creativeSorter),"stale backpack request");
+        h.assertTrue(sortBag.apply(creativeSorter) && creativeBag.getItem(9).getCount()==9
+                && creativeBag.getItem(10).isEmpty() && creativeBag.getItem(11).getCount()==4
+                && creativeBag.getItem(35).isEmpty() && creativeBag.getItem(0).getCount()==3
+                && chest.getItem(0).getCount()==7,"creative backpack respects occupied and empty locks");
+        h.assertTrue(!new SortInventory.Chest(17,creativeMenu.getStateId(),SortOrder.DEFAULT,0,
+                SortInventory.Chest.move(0,true)).apply(creativeSorter),"no creative transfer");
+        creativeMenu.removed(creativeSorter);
+        creativeSorter.containerMenu=creativeSorter.inventoryMenu;
+        chest.clearContent();
         chest.setItem(20,new ItemStack(Items.STONE,3));
         chest.setItem(24,new ItemStack(Items.STONE,4));
         var menu=net.minecraft.world.inventory.ChestMenu.threeRows(7,bag,chest);
@@ -104,7 +127,7 @@ public final class InsightGameTests {
                 && bag.getItem(9).isEmpty() && ItemStack.matches(bag.getItem(10),named)
                 && bag.getItem(11).getCount()==2 && bag.getItem(12).is(Items.STONE)
                 && bag.getItem(0).getCount()==3,"matching deposit, empty overflow, lock, name and hotbar");
-        for (int invalid:new int[]{-2,Integer.MAX_VALUE,SortInventory.Chest.move(54,false),SortInventory.Chest.move(29,true)})
+        for (int invalid:new int[]{-3,Integer.MAX_VALUE,SortInventory.Chest.move(54,false),SortInventory.Chest.move(29,true)})
             h.assertTrue(!new SortInventory.Chest(7,menu.getStateId(),rows,mask,invalid).apply(sorter),
                     "reject invalid, hotbar or locked source");
         h.assertTrue(!new SortInventory.Chest(7,menu.getStateId(),rows,1<<27,-1).apply(sorter),"bad lock mask");
@@ -161,6 +184,11 @@ public final class InsightGameTests {
         sorter.containerMenu=full;
         h.assertTrue(new SortInventory.Chest(15,full.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
                 && half.getItem(0).is(Items.APPLE) && bag.getItem(9).isEmpty(),"transfer to two distinct chests");
+        bag.setItem(35,new ItemStack(Items.STONE,3));
+        h.assertTrue(new SortInventory.Chest(15,full.getStateId(),SortOrder.DEFAULT,1,SortInventory.Chest.BACKPACK)
+                .apply(sorter) && bag.getItem(9).isEmpty() && bag.getItem(35).isEmpty()
+                && half.getItem(0).is(Items.APPLE) && half.getItem(26).getCount()==5
+                && secondChest.isEmpty(),"only sort backpack with large chest open");
         full.removed(sorter);
         level.removeBlock(pos.east(),false);
         sorter.containerMenu=sorter.inventoryMenu;

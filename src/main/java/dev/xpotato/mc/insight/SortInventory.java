@@ -38,13 +38,15 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
     }
 
     public record Chest(int menuId,int state,SortOrder order,int locks,int operation) implements CustomPacketPayload {
+        public static final int STORAGE=0, DEPOSIT=-1, BACKPACK=-2;
+
         public Chest(int menuId,int state,SortOrder order) { this(menuId,state,order,0,0); }
         public static int move(int menuSlotIndex,boolean single) {
             if (menuSlotIndex<0 || menuSlotIndex>=81) throw new IllegalArgumentException("Invalid storage slot");
             return 1+menuSlotIndex*2+(single?1:0);
         }
         public Chest(int menuId,int state) { this(menuId,state,SortOrder.DEFAULT); }
-        public static final Type<Chest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"sort_chest_v3"));
+        public static final Type<Chest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Insight.ID,"sort_chest_v4"));
         static final StreamCodec<FriendlyByteBuf,Chest> CODEC = StreamCodec.of((b,c) -> {
             b.writeInt(c.menuId);
             b.writeInt(c.state);
@@ -55,9 +57,10 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
         public Type<Chest> type() { return TYPE; }
 
         boolean apply(ServerPlayer player) {
-            if ((locks>>>27)!=0 || operation < -1 || !(player.containerMenu instanceof ChestMenu m) || m.getClass()!=ChestMenu.class
+            if ((locks>>>27)!=0 || operation < BACKPACK || !(player.containerMenu instanceof ChestMenu m) || m.getClass()!=ChestMenu.class
                     || m.containerId!=menuId || m.getStateId()!=state || !player.isAlive()
-                    || player.isSpectator() || player.isCreative() || !m.getCarried().isEmpty()
+                    || player.isSpectator() || !m.getCarried().isEmpty()
+                    || (player.isCreative() && operation!=STORAGE && operation!=BACKPACK)
                     || !m.stillValid(player)) return false;
             Container box = m.getContainer();
             int size=box.getContainerSize();
@@ -74,12 +77,13 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                 var slot=m.getSlot(i);
                 if (slot.container!=box || slot.getContainerSlot()!=i || !slot.mayPickup(player)) return false;
             }
-            if (operation==0) return pack(box,0,size,m,order,0);
+            if (operation==STORAGE) return pack(box,0,size,m,order,0);
             if (player.getInventory().items.size()!=36) return false;
             for (int i=0;i<27;i++) {
                 var slot=m.getSlot(size+i);
-                if (slot.container!=player.getInventory() || slot.getContainerSlot()!=9+i) return false;
+                if (slot.container!=player.getInventory() || slot.getContainerSlot()!=9+i || !slot.mayPickup(player)) return false;
             }
+            if (operation==BACKPACK) return pack(player.getInventory(),9,27,m,order,locks);
             return transfer(player,m,size);
         }
 
@@ -93,8 +97,8 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
         // Plan all changes before writing. The last nine menu slots (hotbar) are never included.
         private boolean transfer(ServerPlayer player,ChestMenu menu,int size) {
             int end=size+27;
-            int first=operation==-1 ? size : (operation-1)/2;
-            int last=operation==-1 ? end : first+1;
+            int first=operation==DEPOSIT ? size : (operation-1)/2;
+            int last=operation==DEPOSIT ? end : first+1;
             boolean single=operation>0 && (operation&1)==0;
             var plan=new ItemStack[end];
             for (int i=0;i<end;i++) {
@@ -113,7 +117,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                 int limit=i<size ? end : size;
                 int requested=single ? 1 : source.getCount();
                 int left=requested;
-                boolean matched=operation!=-1;
+                boolean matched=operation!=DEPOSIT;
                 // Fill existing stacks first. Bulk deposit needs a match even if that stack is full.
                 for (int pass=0;pass<2 && left>0;pass++) {
                     if (pass==1 && !matched) break;
@@ -177,8 +181,11 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
             if (!rest.isEmpty()) packed.add(rest);
         }
         var arranged=order.arrange(packed,size,locks);
-        if (start==0) for (int i=0;i<size;i++) {
-            var slot=menu.getSlot(i);
+        int offset=start==0 ? 0 : menu instanceof ChestMenu chest ? chest.getContainer().getContainerSize() : start;
+        for (int i=0;i<size;i++) {
+            if (locked(locks,i)) continue;
+            var slot=menu.getSlot(offset+i);
+            if (slot.container!=inv || slot.getContainerSlot()!=start+i) return false;
             var next=arranged[i];
             if (next.isEmpty()) continue;
             if (!accepts(slot,next)

@@ -47,7 +47,7 @@ final class InventoryGestures {
 
     private static boolean available(Screen screen) {
         var player=Minecraft.getInstance().player;
-        if (player==null || player.isCreative() || player.isSpectator() || !player.isAlive()
+        if (player==null || player.isSpectator() || !player.isAlive()
                 || !(screen instanceof AbstractContainerScreen<?> container)
                 || player.containerMenu!=container.getMenu()) return false;
         if (screen instanceof InventoryScreen inv)
@@ -103,7 +103,7 @@ final class InventoryGestures {
                 InventoryActions.toggleLock(mask);
                 e.setCanceled(true);
             }
-        } else if (drag.get() && Screen.hasShiftDown() && screen instanceof ContainerScreen box
+        } else if (!Minecraft.getInstance().player.isCreative() && drag.get() && Screen.hasShiftDown() && screen instanceof ContainerScreen box
                 && (slot.container==box.getMenu().getContainer() || bit(slot)!=0)) {
             owner=box;
             dragging=true;
@@ -124,7 +124,7 @@ final class InventoryGestures {
     }
 
     private static void scroll(ScreenEvent.MouseScrolled.Pre e) {
-        if (!wheel.get() || e.getScrollDeltaY()==0 || !(e.getScreen() instanceof ContainerScreen box)
+        if (!wheel.get() || Minecraft.getInstance().player==null || Minecraft.getInstance().player.isCreative() || e.getScrollDeltaY()==0 || !(e.getScreen() instanceof ContainerScreen box)
                 || !available(box) || !box.getMenu().getCarried().isEmpty()) return;
         var slot=at(box,e.getMouseX(),e.getMouseY());
         if (slot!=null && queue(box,slot,true)) e.setCanceled(true);

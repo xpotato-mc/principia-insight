@@ -93,7 +93,8 @@ public final class PrincipiaClient {
             if (player==null || !player.containerMenu.getCarried().isEmpty()) return;
             if (event.getScreen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
                     && screen.getMenu()==player.containerMenu && player.connection.hasChannel(SortInventory.Chest.TYPE)) {
-                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId(),InventoryActions.order(),InventoryActions.locks(),0));
+                var slot=screen.getSlotUnderMouse();
+                InventoryActions.send(screen,slot==null || slot.container!=player.getInventory(),false);
                 return;
             }
             if (event.getScreen() instanceof InventoryScreen screen && !screen.getRecipeBookComponent().isVisible()
