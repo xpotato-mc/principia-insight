@@ -1,5 +1,13 @@
 # Principia: Insight
 
+[![NeoForge 0.1.4](docs/badges/release.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4)
+[![Fabric 0.1.4-alpha.1](docs/badges/fabric.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/fabric-v0.1.4-alpha.1)
+[![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
+[![Java 21](docs/badges/java.svg)](build.gradle)
+[![NeoForge CI](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
+[![Fabric CI](https://github.com/xpotato-mc/principia-insight/actions/workflows/fabric.yml/badge.svg?branch=main)](https://github.com/xpotato-mc/principia-insight/actions/workflows/fabric.yml)
+[![All Rights Reserved](docs/badges/license.svg)](LICENSE)
+
 Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調べたり、手に持ったアイテムの使い道を探したりできる MOD です。NeoForge 版では、木を切る前に一緒に落ちる原木と葉を確認できます。
 
 [English guide](docs/listing.md) · [操作ガイド](docs/controls.md) · [サーバー設定](docs/server.md) · [不具合の報告](https://github.com/xpotato-mc/principia-insight/issues)
