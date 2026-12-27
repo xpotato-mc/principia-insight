@@ -181,13 +181,13 @@ final class RecipeBrowser extends Screen {
         });
         only.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("insight.pins")));
         button(166,154,65,Component.translatable("insight.history"),() -> {
-            remember(); minecraft.setScreen(new InsightSettings(this,true));
+            remember(); BrowserPlatform.settings(this,true);
         });
-        button(234,154,65,Component.translatable("insight.settings"),() -> minecraft.setScreen(new InsightSettings(this)));
+        if (BrowserPlatform.HAS_SETTINGS) button(234,154,65,Component.translatable("insight.settings"),() -> BrowserPlatform.settings(this,false));
         less = button(166,132,20,Component.literal("-"),() -> batches = Math.max(1,batches-1));
         more = button(225,132,20,Component.literal("+"),() -> batches = Math.min(64,batches+1));
         recipes=button(166,132,133,tr("find_recipe"),()->follow(icons[selected]));
-        locate=button(166,86,133,tr("locate"),()->{var item=icons[selected].getItem(); onClose(); StorageMemory.find(item);});
+        locate=button(166,86,133,tr("locate"),()->{var item=icons[selected].getItem(); onClose(); BrowserPlatform.locate(item);});
         take=button(166,107,133,tr("take"),this::takeItem);
         take.setTooltip(Tooltip.create(tr("take_tip")));
         reset();
@@ -209,7 +209,7 @@ final class RecipeBrowser extends Screen {
         if (!uses.active) reverse = false;
         uses.setMessage(tr(reverse ? "uses" : "all"));
         Component material = held.isEmpty() ? tr("empty") : tr("held", held.getHoverName());
-        if (PrincipiaClient.CORE) material = CoreBridge.label(held, material);
+        if (PrincipiaClient.CORE) material = BrowserPlatform.label(held, material);
         materialLabel = font.plainSubstrByWidth(material.getString(), 68);
         first.clear();
         extra.clear();
@@ -241,9 +241,9 @@ final class RecipeBrowser extends Screen {
         if (result.isEmpty()) return false;
         if (needle.startsWith("#ink>=")) {
             if (!PrincipiaClient.PAPER || needle.length() != 7 || needle.charAt(6) < '0' || needle.charAt(6) > '5'
-                    || PaperBridge.inkScore(result) < needle.charAt(6) - '0') return false;
+                    || BrowserPlatform.inkScore(result) < needle.charAt(6) - '0') return false;
         } else if (needle.startsWith("#")) {
-            if (!PrincipiaClient.CORE || needle.length()==1 || !CoreBridge.exact(result).equals(needle.substring(1))) return false;
+            if (!PrincipiaClient.CORE || needle.length()==1 || !BrowserPlatform.exact(result).equals(needle.substring(1))) return false;
         } else if (needle.startsWith("=")) {
             if (!BuiltInRegistries.ITEM.getKey(result.getItem()).toString().equals(needle.substring(1))) return false;
         } else if (!needle.isEmpty() && !holder.id().toString().contains(needle)
@@ -251,7 +251,7 @@ final class RecipeBrowser extends Screen {
                 && !result.getHoverName().getString().toLowerCase(Locale.ROOT).contains(needle)) {
             var nativeEntry = extra.get(holder);
             if (nativeEntry == null || !(nativeEntry.name().getString().toLowerCase(Locale.ROOT).contains(needle)
-                    || PrincipiaClient.CORE && CoreBridge.exact(result).contains(needle)))
+                    || PrincipiaClient.CORE && BrowserPlatform.exact(result).contains(needle)))
                 return false;
         }
         if (!reverse) return true;
@@ -309,7 +309,7 @@ final class RecipeBrowser extends Screen {
         guide.visible = false;
         slots = List.of();
         recipes.visible=catalog && row<scan.count();
-        locate.visible=recipes.visible && StorageMemory.enabled();
+        locate.visible=recipes.visible && BrowserPlatform.storageEnabled();
         take.visible=recipes.visible && creative();
         take.setMessage(tr("take"));
         star.visible = less.visible = more.visible = !catalog && row < scan.count();

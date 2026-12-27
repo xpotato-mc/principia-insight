@@ -61,3 +61,4 @@ tasks.named('runGameTestServer') {
             throw new GradleException('Missing Insight GameTest results. See ' + testLog)
     }
 }
+sourceSets.main.java.srcDir 'shared/src/main/java'
