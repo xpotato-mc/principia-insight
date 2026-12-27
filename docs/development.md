@@ -1,8 +1,16 @@
 # 開発と検証
 
-[CI](../.github/workflows/build.yml)では試験専用の作業ディレクトリでクライアントを起動し、設定、キー配置図、サンプル値のHUD描画と失効を確認する。実サーバーとの通信を含む目視試験は別途行う。
+JDK 21 を使用し、リポジトリ直下で実行します。Windows では `./gradlew` を `gradlew.bat` に置き換えてください。
 
-JDK 21 でこのリポジトリ直下から実行する。Windows は gradlew.bat を使う。
+## Fabric
+
+- `./gradlew -p fabric build` で配布用 JAR を `fabric/build/libs/` に生成します。
+- `./gradlew -p fabric runClient` で起動します。[Fabric CI](../.github/workflows/fabric.yml) は JAR の内容とクライアントの起動を確認します。ワールド内での検索・履歴・お気に入りの操作は別途確認が必要です。
+- 検索画面は `shared/src/main/java`、検索処理は `search/src/main/java` にあり、両ローダーから参照します。
+
+## NeoForge
+
+[CI](../.github/workflows/build.yml)では試験専用の作業ディレクトリでクライアントを起動し、設定、キー配置図、サンプル値のHUD描画と失効を確認する。実サーバーとの通信を含む目視試験は別途行う。
 
 - `./gradlew build runGameTestServer` で検索の契約とサーバー試験1件を検証する。配布用 JAR は build/libs に生成する。
 - `./gradlew runClient` で単独起動する。併用試験では run/mods に Core と Artisans の配布用 JAR だけを置き、別の新規ワールドを使う。
