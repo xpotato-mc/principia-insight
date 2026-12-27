@@ -1,17 +1,21 @@
 # Principia: Insight
 
-[![Release 0.1.4-beta.5](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.5)
+[English guide](docs/listing.md) · [Fabric 試験版](https://github.com/xpotato-mc/principia-insight/releases/tag/fabric-v0.1.4-alpha.1)
+
+**Fabric 版の対応範囲**　Minecraft 1.21.1、Java 21、Fabric Loader 0.18.4 以降と Fabric API（1.21.1 用）を使用します。クライアントの mods に Fabric 版のみを入れ、ワールド内で K を押してください。アイテム一覧・レシピ検索・お気に入り・履歴に対応します。以下の画像と説明は NeoForge 版です。
+
+[![Release 0.1.4](docs/badges/release.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
-[![Beta CI checks](docs/badges/checks.svg)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
+[![CI checks](docs/badges/checks.svg)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
 [![License All Rights Reserved](docs/badges/license.svg)](LICENSE)
 
 [MOD パックへの同梱条件 / Modpack permissions](docs/distribution.md)
 
 Minecraft Java Editionで、木を切る前にどの原木と葉が一緒に落ちるかを確認できるMODです。レシピ検索、キーの競合確認、収納の整理、負荷表示も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.5/principia-insight-neoforge-1.21.1-0.1.4-beta.5.jar)**　[0.1.4-beta.5 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.5)
+**[NeoForge 正式版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4/principia-insight-neoforge-1.21.1-0.1.4.jar)**　[0.1.4 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4)
 
 ![オークの伐採プレビュー。中央に葉を含む58個の候補、左上にFPS・TPS・MSPTを表示](docs/screenshots/tree.png)
 
@@ -27,7 +31,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 
 シングルプレイでは以上で準備完了です。マルチプレイで整理、一括作業、広域回収、サーバー計測を使うには、サーバー側にも同じ版を入れて再起動してください。
 
-## 0.1.4-beta.5 の一括伐採
+## 0.1.4 の一括伐採
 
 サクラのように幹が曲がった木は、横枝に斧を向けても根元を探せるようになりました。幹の下を1〜3ブロック切った後でも、残った幹と葉の条件を満たせば続きをまとめて切れます。伐採できないときは、原木数の上限や葉の不足など、理由を画面に表示します。
 
