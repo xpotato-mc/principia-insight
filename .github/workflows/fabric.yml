@@ -1,0 +1,23 @@
+name: Fabric
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  fabric:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew -p fabric --no-daemon build
+      - run: |
+          jar tf fabric/build/libs/*.jar > files.txt
+          for f in LICENSE fabric.mod.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do grep -Fx "$f" files.txt; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insight-fabric
+          path: fabric/build/libs/*.jar

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "principia_insight",
+  "version": "${version}",
+  "name": "Principia: Insight",
+  "description": "Client recipe browser and item catalog for Fabric",
+  "authors": [
+    "Xpotato1024"
+  ],
+  "license": "All Rights Reserved (modpack exception, see LICENSE)",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.xpotato.mc.insight.client.PrincipiaClient"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabricloader": ">=0.18.4",
+    "fabric-api": "*"
+  }
+}
