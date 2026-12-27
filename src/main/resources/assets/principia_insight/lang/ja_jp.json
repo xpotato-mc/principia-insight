@@ -107,5 +107,10 @@
   "insight.perf.right": "負荷表示 右上",
   "insight.perf.fps": "FPSのみ",
   "insight.sort.on": "整理キー ON",
-  "insight.sort.off": "整理キー OFF"
+  "insight.sort.off": "整理キー OFF",
+  "insight.sort.deposit": "同じアイテムをまとめて預ける（固定枠・ホットバーを除く）",
+  "insight.sort.lock_hint": "Alt＋左クリックで固定・解除（Insightの操作のみ）",
+  "principia.search.locate": "近くの収納を探す",
+  "principia.search.miss": "64ブロック以内の収納記録に見つかりません",
+  "principia.search.found": "収納 %s ｜ 前回 %s個（%s秒前）"
 }

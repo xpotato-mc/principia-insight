@@ -6,7 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.*;
 
-/** Indices travel in the packet, never stacks, slot numbers or localized sort keys. */
+/** Group and layout travel as enums, independent of client locale. */
 public record SortOrder(Group group, Layout layout) {
     public enum Group { ITEM, GENRE, MOD }
     public enum Layout { PACK, ROWS, COLUMNS }
@@ -55,7 +55,12 @@ public record SortOrder(Group group, Layout layout) {
     }
 
     public ItemStack[] arrange(List<ItemStack> stacks,int size) {
-        if (size%9!=0 || stacks.size()>size) throw new IllegalArgumentException("Invalid grid");
+        return arrange(stacks,size,0);
+    }
+
+    ItemStack[] arrange(List<ItemStack> stacks,int size,int locks) {
+        if (size<=0 || size%9!=0 || (locks!=0 && size!=27) || (locks>>>27)!=0
+                || stacks.size()>size-Integer.bitCount(locks)) throw new IllegalArgumentException("Invalid grid");
         var keys=new IdentityHashMap<ItemStack,String>();
         for (var stack:stacks) keys.put(stack,key(stack));
         var byItem=Comparator.comparing((ItemStack s)->BuiltInRegistries.ITEM.getKey(s.getItem()));
@@ -63,19 +68,27 @@ public record SortOrder(Group group, Layout layout) {
         var result=new ItemStack[size];
         Arrays.fill(result,ItemStack.EMPTY);
         int length=layout==Layout.COLUMNS ? size/9 : 9;
+        // Keep the original row/column boundaries even when locked slots make holes.
+        int[] free=new int[size-Integer.bitCount(locks)];
+        int n=0;
+        for (int i=0;i<size;i++) {
+            int slot=layout==Layout.COLUMNS ? (i%length)*9+i/length : i;
+            if ((locks & (1<<slot))==0) free[n++]=i;
+        }
         int cursor=0;
         String last=null;
         for (int i=0;i<stacks.size();i++) {
             var stack=stacks.get(i);
             String k=keys.get(stack);
-            // Only reserve a gap if every remaining stack still fits.
-            if (layout!=Layout.PACK && !k.equals(last) && cursor%length!=0) {
-                int next=cursor+length-cursor%length;
-                if (next+stacks.size()-i<=size) cursor=next;
+            if (layout!=Layout.PACK && cursor>0 && !k.equals(last)) {
+                int previous=free[cursor-1]/length;
+                int next=cursor;
+                while (next<free.length && free[next]/length==previous) next++;
+                if (next+stacks.size()-i<=free.length) cursor=next;
             }
-            int slot=layout==Layout.COLUMNS ? (cursor%length)*9+cursor/length : cursor;
+            int index=free[cursor++];
+            int slot=layout==Layout.COLUMNS ? (index%length)*9+index/length : index;
             result[slot]=stack;
-            cursor++;
             last=k;
         }
         return result;

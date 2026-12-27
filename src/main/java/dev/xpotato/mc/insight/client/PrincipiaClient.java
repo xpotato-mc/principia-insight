@@ -62,6 +62,8 @@ public final class PrincipiaClient {
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
         InventoryActions.configure(config);
+        StorageMemory.configure(config);
+        ShulkerPreview.configure(config);
         sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
         mobHud = config.define("showMobHud", clear);
@@ -91,13 +93,13 @@ public final class PrincipiaClient {
             if (player==null || !player.containerMenu.getCarried().isEmpty()) return;
             if (event.getScreen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
                     && screen.getMenu()==player.containerMenu && player.connection.hasChannel(SortInventory.Chest.TYPE)) {
-                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId(),InventoryActions.order()));
+                PacketDistributor.sendToServer(new SortInventory.Chest(player.containerMenu.containerId,player.containerMenu.getStateId(),InventoryActions.order(),InventoryActions.locks(),0));
                 return;
             }
             if (event.getScreen() instanceof InventoryScreen screen && !screen.getRecipeBookComponent().isVisible()
                     && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
                     && player.connection.hasChannel(SortInventory.TYPE))
-                PacketDistributor.sendToServer(new SortInventory(InventoryActions.order()));
+                PacketDistributor.sendToServer(new SortInventory(InventoryActions.order(),InventoryActions.locks()));
         });
         NeoForge.EVENT_BUS.addListener(KeyAtlas::attach);
         NeoForge.EVENT_BUS.addListener(InventoryActions::attach);
@@ -109,7 +111,7 @@ public final class PrincipiaClient {
         NeoForge.EVENT_BUS.addListener(Selection::render);
         NeoForge.EVENT_BUS.addListener(Selection::attack);
         NeoForge.EVENT_BUS.addListener(Felling::render);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { Felling.clear(); PerformanceHud.clear(); TargetHud.clear(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { StorageMemory.clear(); Felling.clear(); PerformanceHud.clear(); TargetHud.clear(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.Clone e) -> Felling.clear());
         NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> revision++);
     }

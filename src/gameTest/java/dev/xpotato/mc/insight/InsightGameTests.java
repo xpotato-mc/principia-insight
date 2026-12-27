@@ -80,9 +80,12 @@ public final class InsightGameTests {
             var order=new SortOrder(grouping,layout);
             var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             try {
-                var request=new SortInventory.Chest(5,8,order);
+                var request=new SortInventory.Chest(5,8,order,1<<26,SortInventory.Chest.move(80,true));
                 SortInventory.Chest.CODEC.encode(buf,request);
                 h.assertTrue(SortInventory.Chest.CODEC.decode(buf).equals(request),"sort request round trip");
+                var backpack=new SortInventory(order,1<<26);
+                SortInventory.CODEC.encode(buf,backpack);
+                h.assertTrue(SortInventory.CODEC.decode(buf).equals(backpack),"backpack lock round trip");
             } finally { buf.release(); }
             for (int size:new int[]{27,54}) {
                 var input=new java.util.ArrayList<ItemStack>();
@@ -92,8 +95,31 @@ public final class InsightGameTests {
                         && java.util.Arrays.asList(output).containsAll(input),"full grid preserves stacks "+order);
             }
         }
+        chest.clearContent();
+        chest.setItem(0,new ItemStack(Items.APPLE,63));
+        int mask=1<<2;
+        var deposit=new SortInventory.Chest(7,menu.getStateId(),rows,mask,-1);
+        h.assertTrue(deposit.apply(sorter)
+                && chest.getItem(0).getCount()==64 && chest.getItem(1).getCount()==63
+                && bag.getItem(9).isEmpty() && ItemStack.matches(bag.getItem(10),named)
+                && bag.getItem(11).getCount()==2 && bag.getItem(12).is(Items.STONE)
+                && bag.getItem(0).getCount()==3,"matching deposit, empty overflow, lock, name and hotbar");
+        for (int invalid:new int[]{-2,Integer.MAX_VALUE,SortInventory.Chest.move(54,false),SortInventory.Chest.move(29,true)})
+            h.assertTrue(!new SortInventory.Chest(7,menu.getStateId(),rows,mask,invalid).apply(sorter),
+                    "reject invalid, hotbar or locked source");
+        h.assertTrue(!new SortInventory.Chest(7,menu.getStateId(),rows,1<<27,-1).apply(sorter),"bad lock mask");
+        h.assertTrue(new SortInventory.Chest(7,menu.getStateId(),rows,mask,SortInventory.Chest.move(1,true)).apply(sorter)
+                && chest.getItem(1).getCount()==62 && bag.getItem(9).getCount()==1
+                && bag.getItem(11).getCount()==2,"withdraw one, skip locked target");
+        h.assertTrue(new SortInventory.Chest(7,menu.getStateId(),rows,mask,SortInventory.Chest.move(30,false)).apply(sorter)
+                && bag.getItem(12).isEmpty() && chest.getItem(2).is(Items.STONE),"hovered unmatched stack");
         menu.removed(sorter);
         sorter.containerMenu=sorter.inventoryMenu;
+        bag.setItem(35,new ItemStack(Items.STONE,4));
+        h.assertTrue(SortInventory.apply(sorter,SortOrder.DEFAULT,mask | 1 | (1<<3))
+                && bag.getItem(9).getCount()==1 && bag.getItem(11).getCount()==2
+                && bag.getItem(12).isEmpty() && bag.getItem(13).getCount()==4
+                && bag.getItem(35).isEmpty(),"locked empty and occupied backpack slots");
         var ender=sorter.getEnderChestInventory();
         ender.setItem(25,new ItemStack(Items.STONE,2));
         var enderMenu=net.minecraft.world.inventory.ChestMenu.threeRows(12,bag,ender);

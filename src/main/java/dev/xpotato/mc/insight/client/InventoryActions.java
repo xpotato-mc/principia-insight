@@ -20,7 +20,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Locale;
 
 final class InventoryActions extends Button {
-    private enum Action { SEARCH, GROUP, LAYOUT, RUN }
+    private enum Action { SEARCH, GROUP, LAYOUT, RUN, DEPOSIT }
+    private static ModConfigSpec.IntValue locked;
     private static ModConfigSpec.EnumValue<Group> group;
     private static ModConfigSpec.EnumValue<Layout> layout;
     private static final Group[] GROUPS=Group.values();
@@ -33,6 +34,16 @@ final class InventoryActions extends Button {
     static void configure(ModConfigSpec.Builder config) {
         group=config.defineEnum("sortGroup",Group.ITEM);
         layout=config.defineEnum("sortLayout",Layout.PACK);
+        locked=config.comment("Insight operations only. Bits 0 to 26 protect backpack slots 9 to 35. Vanilla clicks are unaffected.")
+                .defineInRange("lockedBackpackSlots",0,0,(1<<27)-1);
+        InventoryGestures.configure(config);
+    }
+
+    static int locks() { return locked.get(); }
+
+    static void toggleLock(int bit) {
+        locked.set(locks() ^ bit);
+        locked.save();
     }
 
     static SortOrder order() { return new SortOrder(group.get(),layout.get()); }
@@ -56,6 +67,7 @@ final class InventoryActions extends Button {
         event.addListener(new InventoryActions(owner,Action.GROUP));
         event.addListener(new InventoryActions(owner,Action.LAYOUT));
         event.addListener(new InventoryActions(owner,Action.RUN));
+        if (owner instanceof ContainerScreen) event.addListener(new InventoryActions(owner,Action.DEPOSIT));
     }
 
     static void position(ScreenEvent.Render.Pre event) {
@@ -73,8 +85,11 @@ final class InventoryActions extends Button {
             case GROUP -> Component.translatable("insight.sort.choose_group",g);
             case LAYOUT -> Component.translatable("insight.sort.choose_layout",l);
             case RUN -> Component.translatable(chest?"insight.sort.storage":"insight.sort.backpack",g,l);
+            case DEPOSIT -> Component.translatable("insight.sort.deposit");
             default -> throw new IllegalStateException();
         };
+        if ((action==Action.RUN || action==Action.DEPOSIT) && !(owner instanceof CreativeModeInventoryScreen))
+            message.append("\n").append(Component.translatable("insight.sort.lock_hint"));
         setMessage(message);
         setTooltip(Tooltip.create(message));
     }
@@ -94,9 +109,12 @@ final class InventoryActions extends Button {
         if (creative) visible &= ((CreativeModeInventoryScreen)owner).isInventoryOpen();
         if (chest && player!=null && player.isCreative()) visible=false;
         int offset=(action.ordinal()-1)*(getWidth()+2);
-        setPosition(left+(creative?197:chest?178:125)+offset,top+(creative?20:chest?3:66));
+        if (chest && left+248>owner.width) {
+            // Keep the deposit button reachable at the minimum GUI width.
+            setPosition(left+178,top+3+offset);
+        } else setPosition(left+(creative?197:chest?178:125)+offset,top+(creative?20:chest?3:66));
         describe(chest);
-        active=visible && (action!=Action.RUN || (!player.isSpectator() && player.containerMenu.getCarried().isEmpty()
+        active=visible && ((action!=Action.RUN && action!=Action.DEPOSIT) || (!player.isSpectator() && player.containerMenu.getCarried().isEmpty()
                 && (chest?player.connection.hasChannel(SortInventory.Chest.TYPE):player.connection.hasChannel(SortInventory.TYPE))));
     }
 
@@ -104,6 +122,15 @@ final class InventoryActions extends Button {
         if (action==Action.SEARCH) { super.renderString(g,font,color); return; }
         int x=getX()+(getWidth()-10)/2,y=getY()+(getHeight()-10)/2;
         int ink=active?0xfff5f6ff:0xff888888;
+        if (action==Action.DEPOSIT) {
+            g.fill(x+4,y,x+6,y+6,ink);
+            g.fill(x+2,y+3,x+8,y+4,ink);
+            g.fill(x+3,y+4,x+7,y+5,ink);
+            g.fill(x,y+6,x+2,y+10,ink);
+            g.fill(x+8,y+6,x+10,y+10,ink);
+            g.fill(x+2,y+8,x+8,y+10,ink);
+            return;
+        }
         if (action==Action.RUN) {
             for (int i=0;i<3;i++) g.fill(x,y+1+i*3,x+10-i*2,y+3+i*3,ink);
             return;
@@ -147,12 +174,12 @@ final class InventoryActions extends Button {
                 layout.set(LAYOUTS[(shownLayout.ordinal()+1)%LAYOUTS.length]);
                 layout.save();
             }
-            case RUN -> {
+            case RUN, DEPOSIT -> {
                 var menu=mc.player.containerMenu;
                 if (owner instanceof ContainerScreen)
-                    PacketDistributor.sendToServer(new SortInventory.Chest(menu.containerId,menu.getStateId(),order()));
+                    PacketDistributor.sendToServer(new SortInventory.Chest(menu.containerId,menu.getStateId(),order(),locks(),action==Action.DEPOSIT?-1:0));
                 else if (mc.player.inventoryMenu.getCarried().isEmpty())
-                    PacketDistributor.sendToServer(new SortInventory(order()));
+                    PacketDistributor.sendToServer(new SortInventory(order(),locks()));
             }
         }
     }

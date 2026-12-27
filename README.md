@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.2-beta.8](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.8)
+[![Release 0.1.4-beta.1](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.1)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,13 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.2-beta.8/principia-insight-neoforge-1.21.1-0.1.2-beta.8.jar)**　[0.1.2-beta.8 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.2-beta.8)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.1/principia-insight-neoforge-1.21.1-0.1.4-beta.1.jar)**　[0.1.4-beta.1 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.1)
+
+## 収納を探す・整理する
+
+アイテム検索で「近くの収納を探す」を押すと、自分が開いたチェストや樽のうち、選んだ品が入っていた最寄りの収納を10秒間示します。個数と経過時間は最後に閉じたときの記録です。シュルカーボックスの中身はShiftを押してカーソルを合わせると確認できます。
+
+所持品の空き枠もAlt＋左クリックで固定できます。チェストの預け入れボタンは同じ品だけをまとめて移します。ホイールやShiftドラッグの対象は[操作ガイド](docs/controls.md)にまとめました。
 
 ## 導入
 

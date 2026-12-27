@@ -22,7 +22,7 @@ final class RecipeBrowser extends Screen {
     private static final int COLS=8, ROWS=COLS*5;
     private final boolean fromInventory;
     private boolean catalog;
-    private Button back, mode, recipes, take;
+    private Button back, mode, recipes, take, locate;
     private ItemStack stationIcon=ItemStack.EMPTY;
     private record State(String query,boolean catalog,boolean reverse,boolean pinned,int page,int row,int batches) {}
     private State restoring;
@@ -187,7 +187,8 @@ final class RecipeBrowser extends Screen {
         less = button(166,132,20,Component.literal("-"),() -> batches = Math.max(1,batches-1));
         more = button(225,132,20,Component.literal("+"),() -> batches = Math.min(64,batches+1));
         recipes=button(166,132,133,tr("find_recipe"),()->follow(icons[selected]));
-        take=button(166,104,133,tr("take"),this::takeItem);
+        locate=button(166,86,133,tr("locate"),()->{var item=icons[selected].getItem(); onClose(); StorageMemory.find(item);});
+        take=button(166,107,133,tr("take"),this::takeItem);
         take.setTooltip(Tooltip.create(tr("take_tip")));
         reset();
         restoring=prior;
@@ -308,6 +309,7 @@ final class RecipeBrowser extends Screen {
         guide.visible = false;
         slots = List.of();
         recipes.visible=catalog && row<scan.count();
+        locate.visible=recipes.visible && StorageMemory.enabled();
         take.visible=recipes.visible && creative();
         take.setMessage(tr("take"));
         star.visible = less.visible = more.visible = !catalog && row < scan.count();

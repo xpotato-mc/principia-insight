@@ -107,5 +107,10 @@
   "insight.perf.right": "Metrics right",
   "insight.perf.fps": "FPS only",
   "insight.sort.on": "Sort key ON",
-  "insight.sort.off": "Sort key OFF"
+  "insight.sort.off": "Sort key OFF",
+  "insight.sort.deposit": "Deposit matching stacks (except locked slots and hotbar)",
+  "insight.sort.lock_hint": "Alt + left click to toggle a lock for Insight actions only",
+  "principia.search.locate": "Locate nearby",
+  "principia.search.miss": "No recorded match within 64 blocks",
+  "principia.search.found": "Storage %s | Last seen ×%s (%ss ago)"
 }

@@ -57,12 +57,14 @@ public final class Insight {
     private final Map<ServerPlayer,Integer> lastSort = new WeakHashMap<>();
     private final ModConfigSpec.BooleanValue sortEnabled;
 
-    private void sort(ServerPlayer player, SortInventory.Chest chest,SortOrder order) {
+    private void sort(ServerPlayer player, SortInventory.Chest chest,SortInventory inventory) {
         if (!sortEnabled.get() || work.containsKey(player)) return;
         Integer last = lastSort.get(player);
-        if (last!=null && player.tickCount-last<5) return;
+        // A single hovered slot may move once per tick. Bulk operations remain throttled.
+        int delay=chest!=null && chest.operation()>0 ? 1 : 5;
+        if (last!=null && player.tickCount-last<delay) return;
         lastSort.put(player, player.tickCount);
-        if (chest==null) SortInventory.apply(player,order);
+        if (chest==null) SortInventory.apply(player,inventory.order(),inventory.locks());
         else chest.apply(player);
     }
 
@@ -127,8 +129,8 @@ public final class Insight {
         Placed.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent e) -> Inspection.register(e.registrar("1").optional(),this::sendFlags));
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
-                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null,a.order()))
-                .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a,a.order()))
+                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null,a))
+                .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a,null))
                 .playToServer(Action.TYPE, Action.CODEC, (a,c) -> handle((ServerPlayer)c.player(),a))
                 .playToClient(Performance.TYPE, Performance.CODEC, (s,c) -> Performance.receive.accept(s))
                 .playToClient(Action.Preview.TYPE, Action.Preview.CODEC, (f,c) -> Action.Preview.display.accept(f))
