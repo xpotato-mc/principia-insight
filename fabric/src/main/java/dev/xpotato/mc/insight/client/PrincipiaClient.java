@@ -1,37 +1,170 @@
 package dev.xpotato.mc.insight.client;
+import dev.xpotato.mc.insight.Options;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-import java.nio.file.*;
-import java.io.IOException;
+import dev.xpotato.mc.insight.SortInventory;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.phys.HitResult;
 import java.util.function.Supplier;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.lwjgl.glfw.GLFW;
 
-public final class PrincipiaClient implements ClientModInitializer {
-    static final Entries stars = new Entries("favorites",64), history = new Entries("history",20);
-    static final boolean CORE=false, PAPER=false;
-    static final int revision=0;
-    record Process(RecipeHolder<?> preview, Component name, Supplier<Screen> guide) {}
-    static final List<Supplier<Process>> processes=List.of();
+import java.nio.file.*;
+import java.io.IOException;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.client.rendering.v1.*;
+import net.fabricmc.fabric.api.client.screen.v1.*;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.player.*;
+import net.minecraft.world.InteractionResult;
+import dev.xpotato.mc.insight.ServerPayloads;
 
-    @Override public void onInitializeClient() {
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> com.mojang.logging.LogUtils.getLogger().info("INSIGHT_FABRIC_READY"));
-        var key=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.xpotato_paper.guide",
-                GLFW.GLFW_KEY_K,"key.categories.principia"));
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (key.consumeClick()) {
-                if (mc.screen==null && mc.player!=null && mc.level!=null) mc.setScreen(new RecipeBrowser());
-            }
-        });
+public final class PrincipiaClient implements net.fabricmc.api.ClientModInitializer {
+    // Keep the original translation key so existing options.txt mappings still work.
+    private static KeyMapping guide, sort;
+    static KeyMapping chain;
+    static Options.Value<Boolean> mobHud, blockHud, jis, sorting, throughBlocks;
+    static final Entries stars=new Entries("favorites",64), history=new Entries("history",20);
+    static final boolean CORE=false, PAPER=false;
+    static int revision;
+    static final List<Supplier<Process>> processes = new ArrayList<>();
+    public record Process(RecipeHolder<?> preview, Component name, Supplier<Screen> guide) {}
+    private static final List<Supplier<Screen>> targets = new ArrayList<>();
+
+    /** Client registration event only. Suppliers must not retain a world or player. */
+    public static void register(Supplier<Screen> target, Supplier<Process> process) {
+        targets.add(target);
+        processes.add(process);
     }
 
+    public static KeyMapping guideKey() { return guide; }
+    public static void browse() { Minecraft.getInstance().setScreen(new RecipeBrowser()); }
+
+
+    @Override public void onInitializeClient() {
+        var config=new Options("client");
+        var mods = net.fabricmc.loader.api.FabricLoader.getInstance();
+        boolean clear = !mods.isModLoaded("jade") && !mods.isModLoaded("wthit") && !mods.isModLoaded("theoneprobe");
+        PerformanceHud.configure(config);
+        dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
+        dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
+        throughBlocks = config.define("showOccludedPreview",true);
+        InventoryActions.configure(config);
+        StorageMemory.configure(config);
+        ShulkerPreview.configure(config);
+        sorting = config.define("enableSortingKey",true);
+        jis = config.define("jisKeyboard", false);
+        mobHud = config.define("showMobHud", clear);
+        blockHud = config.define("showBlockHud", clear);
+        config.save();
+        ServerPayloads.receivers.forEach(bind->bind.accept(new ServerPayloads.ClientReceiver() {
+            public <T extends net.minecraft.network.protocol.common.custom.CustomPacketPayload> void register(
+                    net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<T> type,java.util.function.Consumer<T> receiver) {
+                ClientPlayNetworking.registerGlobalReceiver(type,(value,context)->receiver.accept(value));
+            }
+        }));
+            guide = new KeyMapping("key.xpotato_paper.guide",
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.principia");
+            KeyBindingHelper.registerKeyBinding(guide);
+            chain = new KeyMapping("key.principia_insight.chain",
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, "key.categories.principia");
+            KeyBindingHelper.registerKeyBinding(chain);
+            sort = new KeyMapping("key.principia_insight.sort",
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.principia");
+            KeyBindingHelper.registerKeyBinding(sort);
+        dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
+        dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> com.mojang.logging.LogUtils.getLogger().info("INSIGHT_FABRIC_READY"));
+        ClientTickEvents.END_CLIENT_TICK.register(mc->{ InventoryGestures.tick(); tick(); });
+        HudRenderCallback.EVENT.register((g,dt)->render(g));
+        WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
+            Selection.render(ctx);
+            Felling.render(ctx);
+            StorageMemory.outline(ctx);
+        });
+        AttackBlockCallback.EVENT.register((player,level,hand,pos,face)->{
+            if(level.isClientSide) Selection.attack(pos);
+            return InteractionResult.PASS;
+        });
+        UseBlockCallback.EVENT.register((player,level,hand,hit)->{
+            if(level.isClientSide) StorageMemory.click(level,hit.getBlockPos());
+            return InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
+            StorageMemory.clear(); Felling.clear(); PerformanceHud.clear(); TargetHud.clear(); Selection.clear();
+        });
+        ScreenEvents.AFTER_INIT.register((mc,view,w,h)->{
+            KeyAtlas.attach(view);
+            InventoryActions.attach(view);
+            StorageMemory.opened(view);
+            ScreenEvents.remove(view).register(screen->{
+                StorageMemory.closed(screen);
+                InventoryGestures.close(screen);
+                ShulkerPreview.clear();
+            });
+            if(!(view instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> box)) return;
+            ScreenEvents.beforeRender(view).register((v,g,x,y,dt)->InventoryActions.position(v));
+            ScreenEvents.afterRender(view).register((v,g,x,y,dt)->{
+                InventoryGestures.render(box,g);
+                ShulkerPreview.render(g,x,y);
+            });
+            ScreenMouseEvents.allowMouseClick(view).register(InventoryGestures::press);
+            ScreenMouseEvents.allowMouseScroll(view).register((v,x,y,horizontal,vertical)->InventoryGestures.scroll(v,x,y,vertical));
+            ScreenMouseEvents.afterMouseRelease(view).register((v,x,y,b)->InventoryGestures.release());
+            ScreenKeyboardEvents.afterKeyPress(view).register((v,key,scan,mods)->sortKey(v,key,scan));
+        });
+    }
+    public static void zoom(double fov) { TargetHud.observeFov(fov); }
+    public static boolean allowDrag(Screen view,double x,double y,int button) {
+        return InventoryGestures.dragOver(view,x,y,button);
+    }
+    private static void sortKey(Screen view,int key,int scan) {
+        if(!sorting.get() || !sort.matches(key,scan)) return;
+            var player = Minecraft.getInstance().player;
+            if (player==null || !player.containerMenu.getCarried().isEmpty()) return;
+            if (view instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
+                    && screen.getMenu()==player.containerMenu && ClientPlayNetworking.canSend(SortInventory.Chest.TYPE)) {
+                var slot=screen.hoveredSlot;
+                InventoryActions.send(screen,slot==null || slot.container!=player.getInventory(),false);
+                return;
+            }
+            if (view instanceof InventoryScreen screen && !screen.getRecipeBookComponent().isVisible()
+                    && player.containerMenu==player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
+                    && ClientPlayNetworking.canSend(SortInventory.TYPE))
+                ClientPlayNetworking.send(new SortInventory(InventoryActions.order(),InventoryActions.locks()));
+    }
+    private static void tick() {
+        var mc = Minecraft.getInstance();
+        if (guide == null) return;
+        Felling.input(mc);
+        Selection.tick(mc);
+        while (guide.consumeClick()) {
+            if (mc.screen != null || mc.player == null) continue;
+            for (var provider : targets) {
+                var screen = provider.get();
+                if (screen != null) { mc.setScreen(screen); break; }
+            }
+            if (mc.screen == null) browse();
+        }
+        TargetHud.tick(mc);
+    }
+
+    private static void render(GuiGraphics g) {
+        PerformanceHud.draw(g);
+        Selection.hud(g);
+        TargetHud.draw(g);
+    }
     static final class Entries {
         private final Path path;
         private List<String> values=List.of();

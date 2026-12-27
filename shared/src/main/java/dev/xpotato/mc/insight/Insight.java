@@ -734,7 +734,7 @@ public final class Insight {
                 // A single position moves the highlight without resending the plan.
                 if (p.connection!=null && ServerPlatform.connected(p) && ServerPlatform.canSend(p,Action.Preview.TYPE))
                     ServerPlatform.send(p,new Action.Preview(id,List.of(pos),0));
-                l.playSound(null,pos,state.getSoundType(l,pos,p).getHitSound(),SoundSource.BLOCKS,0.55f,1.1f);
+                l.playSound(null,pos,state.getSoundType().getHitSound(),SoundSource.BLOCKS,0.55f,1.1f);
                 l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
                         pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5,6,0.35,0.35,0.35,0.03);
             }
