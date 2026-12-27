@@ -6,7 +6,6 @@ import java.util.ArrayDeque;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 final class Felling {
     private record Motion(Action.Fall fall, long start, int duration) {}
@@ -50,17 +49,17 @@ final class Felling {
         motions.add(new Motion(fall,level.getGameTime(),fall.moving()?duration(fall):60));
     }
 
-    static void render(RenderLevelStageEvent e) {
-        if (motions.isEmpty() || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+    static void render(WorldFrame e) {
+        if (motions.isEmpty()) return;
         var mc = Minecraft.getInstance();
-        var camera = e.getCamera().getPosition();
-        var pose = e.getPoseStack();
+        var camera = e.camera().getPosition();
+        var pose = e.matrixStack();
         var buffers = mc.renderBuffers().bufferSource();
         for (var motion : motions) {
             var f = motion.fall;
             var base = f.base();
             if (!mc.level.isLoaded(base)) continue;
-            float t = (mc.level.getGameTime()-motion.start+e.getPartialTick().getGameTimeDeltaPartialTick(false))/motion.duration;
+            float t = (mc.level.getGameTime()-motion.start+e.tickCounter().getGameTimeDeltaPartialTick(false))/motion.duration;
             if (!f.moving()) t=0;
             if (t < 0 || t >= 1) continue;
             float angle = 90*t*t;

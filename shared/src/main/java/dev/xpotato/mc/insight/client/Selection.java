@@ -12,9 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.*;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 final class Selection {
     // Only draw fragments behind terrain. Never write depth or change the normal outline pass.
@@ -61,8 +58,8 @@ final class Selection {
     }
 
     private static void cancel(Minecraft mc) {
-        if (mc.player!=null && mc.player.connection.hasChannel(Action.TYPE))
-            PacketDistributor.sendToServer(new Action(0,BlockPos.ZERO,false));
+        if (mc.player!=null && ClientPlatform.canSend(Action.TYPE))
+            ClientPlatform.send(new Action(0,BlockPos.ZERO,false));
         reset();
     }
 
@@ -72,7 +69,7 @@ final class Selection {
 
     static void tick(Minecraft mc) {
         boolean press = PrincipiaClient.chain.consumeClick();
-        if (mc.player==null || mc.level==null || !mc.player.connection.hasChannel(Action.TYPE)) {
+        if (mc.player==null || mc.level==null || !ClientPlatform.canSend(Action.TYPE)) {
             clear();
             return;
         }
@@ -107,7 +104,7 @@ final class Selection {
         tool = mc.player.getMainHandItem().getItem();
         slot = mc.player.getInventory().selected;
         start = mc.player.tickCount;
-        PacketDistributor.sendToServer(new Action(request,root,false));
+        ClientPlatform.send(new Action(request,root,false));
     }
 
     private static boolean matches(BlockHitResult hit) {
@@ -132,28 +129,28 @@ final class Selection {
         } else if (!running && reply.targets().getFirst().equals(root)) preview=reply;
     }
 
-    static void attack(LeftClickBlock e) {
-        if (!e.getEntity().level().isClientSide || request==0 || started || e.getAction()!=LeftClickBlock.Action.START) return;
+    static void attack(BlockPos pos) {
+        if (request==0 || started) return;
         var mc = Minecraft.getInstance();
-        if (!rendered || !ready(mc) || e.getEntity()!=mc.player || !sameTool(mc)
-                || !(mc.hitResult instanceof BlockHitResult hit) || !matches(hit) || mc.player.tickCount-start>=100 || !root.equals(e.getPos())) {
+        if (!rendered || !ready(mc) || !sameTool(mc)
+                || !(mc.hitResult instanceof BlockHitResult hit) || !matches(hit) || mc.player.tickCount-start>=100 || !root.equals(pos)) {
             cancel(mc);
             return;
         }
         started = true;
-        PacketDistributor.sendToServer(new Action(request,root,true));
+        ClientPlatform.send(new Action(request,root,true));
     }
 
-    static void render(RenderLevelStageEvent e) {
-        if (preview==null || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+    static void render(WorldFrame e) {
+        if (preview==null) return;
         var mc = Minecraft.getInstance();
         if (!ready(mc)) return;
         if (PrincipiaClient.throughBlocks.get()) outlines(e,mc,OCCLUDED,true);
         outlines(e,mc,RenderType.lines(),false);
     }
 
-    private static void outlines(RenderLevelStageEvent e,Minecraft mc,RenderType type,boolean hidden) {
-        var camera = e.getCamera().getPosition();
+    private static void outlines(WorldFrame e,Minecraft mc,RenderType type,boolean hidden) {
+        var camera = e.camera().getPosition();
         var buffers=mc.renderBuffers().bufferSource();
         var lines=buffers.getBuffer(type);
         int i=0;
@@ -168,10 +165,10 @@ final class Selection {
             boolean active=pos.equals(current);
             var box = new AABB(pos).inflate(0.003).move(-camera.x,-camera.y,-camera.z);
             if (active) {
-                LevelRenderer.renderLineBox(e.getPoseStack(),lines,box.inflate(.008),.55f,.98f,1f,hidden?.85f:1f);
+                LevelRenderer.renderLineBox(e.matrixStack(),lines,box.inflate(.008),.55f,.98f,1f,hidden?.85f:1f);
                 continue;
             }
-            LevelRenderer.renderLineBox(e.getPoseStack(),lines,box,i==1 ? 1f : 0.2f,
+            LevelRenderer.renderLineBox(e.matrixStack(),lines,box,i==1 ? 1f : 0.2f,
                     leaf ? 1f : 0.82f,i==1 ? 0.15f : leaf ? 0.4f : 1f,hidden ? (i==1 ? .46f : leaf ? .12f : .24f) : .95f);
             if (!hidden && i==1) rendered=true;
         }

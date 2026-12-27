@@ -1,6 +1,4 @@
 package dev.xpotato.mc.insight.client;
-import dev.xpotato.mc.insight.Options;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import dev.xpotato.mc.insight.Performance;
 import net.minecraft.client.Minecraft;
@@ -8,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 final class PerformanceHud {
-    private static Options.Value<Integer> mode;
+    private static ClientPlatform.Mode mode;
     private static final String[] MODES = {"off","left","right","fps"};
     private static final int OK=0x83ebbd, FAIR=0xffcf75, LOW=0xff8585, NONE=0xaebdcc;
     private static int fps=-1, tickColor, timeColor;
@@ -16,8 +14,8 @@ final class PerformanceHud {
     private static long received;
     private static boolean available;
 
-    static void configure(Options config) {
-        mode=config.defineInRange("performanceHud",1,0,3);
+    static void configure(ClientPlatform.Mode value) {
+        mode=value;
         Performance.receive=PerformanceHud::update;
     }
 

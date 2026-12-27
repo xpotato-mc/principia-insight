@@ -56,12 +56,12 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         var config=new Options("client");
         var mods = net.fabricmc.loader.api.FabricLoader.getInstance();
         boolean clear = !mods.isModLoaded("jade") && !mods.isModLoaded("wthit") && !mods.isModLoaded("theoneprobe");
-        PerformanceHud.configure(config);
+        PerformanceHud.configure(ClientPlatform.mode(config));
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
         InventoryActions.configure(config);
-        StorageMemory.configure(config);
+        StorageMemory.configure(ClientPlatform.toggle(config.define("rememberStorage",true)));
         ShulkerPreview.configure(config);
         sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
@@ -74,24 +74,22 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
                 ClientPlayNetworking.registerGlobalReceiver(type,(value,context)->receiver.accept(value));
             }
         }));
-            guide = new KeyMapping("key.xpotato_paper.guide",
+        guide = new KeyMapping("key.xpotato_paper.guide",
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.principia");
-            KeyBindingHelper.registerKeyBinding(guide);
-            chain = new KeyMapping("key.principia_insight.chain",
+        KeyBindingHelper.registerKeyBinding(guide);
+        chain = new KeyMapping("key.principia_insight.chain",
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, "key.categories.principia");
-            KeyBindingHelper.registerKeyBinding(chain);
-            sort = new KeyMapping("key.principia_insight.sort",
+        KeyBindingHelper.registerKeyBinding(chain);
+        sort = new KeyMapping("key.principia_insight.sort",
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.principia");
-            KeyBindingHelper.registerKeyBinding(sort);
+        KeyBindingHelper.registerKeyBinding(sort);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
-        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> com.mojang.logging.LogUtils.getLogger().info("INSIGHT_FABRIC_READY"));
+
         ClientTickEvents.END_CLIENT_TICK.register(mc->{ InventoryGestures.tick(); tick(); });
         HudRenderCallback.EVENT.register((g,dt)->render(g));
         WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
-            Selection.render(ctx);
-            Felling.render(ctx);
-            StorageMemory.outline(ctx);
+            new WorldFrame(ctx.camera(),ctx.matrixStack(),ctx.tickCounter()).draw();
         });
         AttackBlockCallback.EVENT.register((player,level,hand,pos,face)->{
             if(level.isClientSide) Selection.attack(pos);

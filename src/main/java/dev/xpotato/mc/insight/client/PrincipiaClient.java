@@ -57,12 +57,12 @@ public final class PrincipiaClient {
         var config = new ModConfigSpec.Builder();
         var mods = ModList.get();
         boolean clear = !mods.isLoaded("jade") && !mods.isLoaded("wthit") && !mods.isLoaded("theoneprobe");
-        PerformanceHud.configure(config);
+        PerformanceHud.configure(ClientPlatform.mode(config));
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
         InventoryActions.configure(config);
-        StorageMemory.configure(config);
+        StorageMemory.configure(ClientPlatform.toggle(config.define("rememberStorage",true)));
         ShulkerPreview.configure(config);
         sorting = config.define("enableSortingKey",true);
         jis = config.define("jisKeyboard", false);
@@ -108,10 +108,22 @@ public final class PrincipiaClient {
         NeoForge.EVENT_BUS.addListener(PrincipiaClient::tick);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,TargetHud::observeFov);
-        NeoForge.EVENT_BUS.addListener(Selection::render);
-        NeoForge.EVENT_BUS.addListener(Selection::attack);
-        NeoForge.EVENT_BUS.addListener(Felling::render);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,(ViewportEvent.ComputeFov e)->{
+            if(e.usedConfiguredFov()) TargetHud.observeFov(e.getFOV());
+        });
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e)->{
+            if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+                new WorldFrame(e.getCamera(),e.getPoseStack(),e.getPartialTick()).draw();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e)->{
+            if(e.getEntity()==Minecraft.getInstance().player &&
+                    e.getAction()==net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START)
+                Selection.attack(e.getPos());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e)->
+                StorageMemory.click(e.getLevel(),e.getPos()));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e)->StorageMemory.opened(e.getScreen()));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e)->StorageMemory.closed(e.getScreen()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { StorageMemory.clear(); Felling.clear(); PerformanceHud.clear(); TargetHud.clear(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.Clone e) -> Felling.clear());
         NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> revision++);

@@ -3,12 +3,10 @@ package dev.xpotato.mc.insight.client;
 import dev.xpotato.mc.insight.Inspection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class InsightSettings extends Screen {
     private final Screen parent;
@@ -30,10 +28,10 @@ final class InsightSettings extends Screen {
     private void request() {
         flags=null;
         var connection=Minecraft.getInstance().getConnection();
-        connected=connection!=null && connection.hasChannel(Inspection.TYPE);
+        connected=connection!=null && ClientPlatform.canSend(Inspection.TYPE);
         if (connected) {
             waiting=80;
-            PacketDistributor.sendToServer(new Inspection(Inspection.SETTINGS));
+            ClientPlatform.send(new Inspection(Inspection.SETTINGS));
         }
     }
 
@@ -66,11 +64,11 @@ final class InsightSettings extends Screen {
         return label.copy().withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
 
-    private void toggle(int x,int y,String key,ModConfigSpec.BooleanValue setting) {
+    private void toggle(int x,int y,String key,ClientPlatform.Toggle setting) {
         toggle(x,y,108,key,setting);
     }
 
-    private void toggle(int x,int y,int size,String key,ModConfigSpec.BooleanValue setting) {
+    private void toggle(int x,int y,int size,String key,ClientPlatform.Toggle setting) {
         boolean on=setting.get();
         button(x,y,size,colored(text(key+(on?".on":".off")),on),()->{
             setting.set(!on);
@@ -96,10 +94,10 @@ final class InsightSettings extends Screen {
                 rebuildWidgets();
             });
         } else {
-            toggle(-110,-58,"block",PrincipiaClient.blockHud);
-            toggle(2,-58,"mob",PrincipiaClient.mobHud);
+            toggle(-110,-58,"block",ClientPlatform.toggle(PrincipiaClient.blockHud));
+            toggle(2,-58,"mob",ClientPlatform.toggle(PrincipiaClient.mobHud));
             button(-110,-42,108,PerformanceHud.label(),()->{ PerformanceHud.cycle(); rebuildWidgets(); });
-            toggle(2,-42,"sort",PrincipiaClient.sorting);
+            toggle(2,-42,"sort",ClientPlatform.toggle(PrincipiaClient.sorting));
             if (flags!=null) {
                 for (int i=0;i<Inspection.KEYS.size();i++) {
                     String key=Inspection.KEYS.get(i);
@@ -117,7 +115,7 @@ final class InsightSettings extends Screen {
             } else if (connected && waiting==0) {
                 button(-54,3,108,text("retry"),()->{request(); rebuildWidgets();});
             }
-            toggle(-110,54,66,"through",PrincipiaClient.throughBlocks);
+            toggle(-110,54,66,"through",ClientPlatform.toggle(PrincipiaClient.throughBlocks));
             button(-42,54,54,text("keys.open"),()->minecraft.setScreen(new KeyAtlas(this)));
             button(14,54,49,KeyAtlas.layoutName(),()->{ KeyAtlas.switchLayout(); rebuildWidgets(); });
             button(65,54,45,text("back"),this::onClose);

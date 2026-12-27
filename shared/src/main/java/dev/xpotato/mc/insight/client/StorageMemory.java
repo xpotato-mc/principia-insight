@@ -1,6 +1,4 @@
 package dev.xpotato.mc.insight.client;
-import dev.xpotato.mc.insight.Options;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -28,13 +26,13 @@ final class StorageMemory {
     }
     private record Snapshot(Map<Item,Integer> counts,long seen) {}
     private static final LinkedHashMap<Place,Snapshot> history=new LinkedHashMap<>();
-    private static Options.Value<Boolean> remember;
+    private static ClientPlatform.Toggle remember;
     private static Place pending,open,marker;
     private static long deadline,expires;
     private static ContainerScreen owner;
 
-    static void configure(Options builder) {
-        remember=builder.define("rememberStorage",true);
+    static void configure(ClientPlatform.Toggle value) {
+        remember=value;
     }
 
     static boolean enabled() { return remember.get(); }
@@ -120,7 +118,7 @@ final class StorageMemory {
                 marker.pos.toShortString(),data.counts.get(item),(now-data.seen)/1000),true);
     }
 
-    static void outline(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext e) {
+    static void outline(WorldFrame e) {
         if(marker==null) return;
         var mc=Minecraft.getInstance();
         if(net.minecraft.Util.getMillis()>expires || mc.level==null || marker.world!=mc.level.dimension()

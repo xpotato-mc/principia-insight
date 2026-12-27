@@ -11,8 +11,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 final class TargetHud {
     private static UUID target;
@@ -22,8 +20,8 @@ final class TargetHud {
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("principia_insight","scopes"));
 
-    static void observeFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
-        if (e.usedConfiguredFov()) zoom=e.getFOV()>0 && e.getFOV()<=Minecraft.getInstance().options.fov().get()*.70;
+    static void observeFov(double fov) {
+        zoom=fov>0 && fov<=Minecraft.getInstance().options.fov().get()*.70;
     }
 
     private static boolean scoping(Minecraft mc) {
@@ -82,8 +80,7 @@ final class TargetHud {
 
     private static String mod(String namespace) {
         if (namespace.equals("minecraft")) return "Minecraft";
-        return ModList.get().getModContainerById(namespace)
-                .map(m->m.getModInfo().getDisplayName()).orElse(namespace);
+        return ClientPlatform.modName(namespace);
     }
 
     static void tick(Minecraft mc) {
@@ -107,8 +104,8 @@ final class TargetHud {
             if (++age>30) effects=null;
             if (cooldown==0) {
                 cooldown=10;
-                if (mc.player.connection.hasChannel(Inspection.TYPE))
-                    PacketDistributor.sendToServer(new Inspection(mob.getId()));
+                if (ClientPlatform.canSend(Inspection.TYPE))
+                    ClientPlatform.send(new Inspection(mob.getId()));
                 else accept(Inspection.Effects.read(mob));
             }
             String label=mob.getName().getString();
@@ -128,7 +125,7 @@ final class TargetHud {
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK
                 || !PrincipiaClient.blockHud.get() || !mc.level.isLoaded(hit.getBlockPos())) { block=null; return; }
         var state=mc.level.getBlockState(hit.getBlockPos());
-        boolean canMine=state.requiresCorrectToolForDrops() && mc.player.hasCorrectToolForDrops(state,mc.level,hit.getBlockPos());
+        boolean canMine=state.requiresCorrectToolForDrops() && ClientPlatform.harvest(mc,state,hit.getBlockPos());
         if (block==state && correct==canMine) return;
         var id=BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (state.isAir() || (PrincipiaClient.PAPER && id.getNamespace().equals("xpotato_paper")
