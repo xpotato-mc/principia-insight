@@ -1,14 +1,14 @@
 # Principia: Insight
 
 [![NeoForge 0.1.4](docs/badges/release.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4)
-[![Fabric 0.1.4-alpha.1](docs/badges/fabric.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/fabric-v0.1.4-alpha.1)
+[![Fabric 0.1.5-beta.1](docs/badges/fabric.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.5-beta.1)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![Java 21](docs/badges/java.svg)](build.gradle)
 [![NeoForge CI](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
 [![Fabric CI](https://github.com/xpotato-mc/principia-insight/actions/workflows/fabric.yml/badge.svg?branch=main)](https://github.com/xpotato-mc/principia-insight/actions/workflows/fabric.yml)
 [![All Rights Reserved](docs/badges/license.svg)](LICENSE)
 
-Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調べたり、手に持ったアイテムの使い道を探したりできる MOD です。NeoForge 版では、木を切る前に一緒に落ちる原木と葉を確認できます。
+Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調べたり、手に持ったアイテムの使い道を探したりできる MOD です。木を切る前には、一緒に落ちる原木と葉を色分けして確認できます。
 
 [English guide](docs/listing.md) · [操作ガイド](docs/controls.md) · [サーバー設定](docs/server.md) · [不具合の報告](https://github.com/xpotato-mc/principia-insight/issues)
 
@@ -16,18 +16,22 @@ Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調�
 
 どちらも Java 21 を使用します。お使いのローダーに合う JAR を **1 本だけ** 選んでください。
 
-| ローダー | ダウンロード | 対応機能 |
+| ローダー | 正式版 | ベータ版 |
 |---|---|---|
-| NeoForge 21.1.268 | [0.1.4 正式版](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4/principia-insight-neoforge-1.21.1-0.1.4.jar) | レシピ検索、キー配置図、収納整理、一括採掘・伐採、負荷表示など |
-| Fabric Loader 0.18.4 以降 ＋ Fabric API | [0.1.4-alpha.1 試験版](https://github.com/xpotato-mc/principia-insight/releases/download/fabric-v0.1.4-alpha.1/principia-insight-fabric-1.21.1-0.1.4-alpha.1.jar) | アイテム一覧、レシピ検索、お気に入り、検索履歴 |
+| NeoForge 21.1.268 | [0.1.4](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4/principia-insight-neoforge-1.21.1-0.1.4.jar) | [0.1.5-beta.1](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5-beta.1/principia-insight-neoforge-1.21.1-0.1.5-beta.1.jar) |
+| Fabric Loader 0.18.4 以降 ＋ Fabric API 0.116.7 以降 | 未公開 | [0.1.5-beta.1](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5-beta.1/principia-insight-fabric-1.21.1-0.1.5-beta.1.jar) |
+
+**Fabric 版を以前から使っている方へ**　ベータ版ではレシピ検索に加え、一括採掘・伐採、所持品と収納の整理、キー配置図、負荷表示、ブロック・Mob 情報が使えます。以前の検索履歴とお気に入りは引き継がれます。
 
 1. ゲームを終了し、使用するインスタンスの `mods` フォルダーに JAR を入れます。旧版の Insight があれば入れ替えてください。
 2. Fabric 版では Minecraft 1.21.1 用の Fabric API も入れます。どちらの版も、ほかの Principia MOD は不要です。
 3. ワールドに入り、**K** でレシピ検索を開きます。
 
-**マルチプレイ**では、NeoForge 版の整理、一括作業、広域回収、サーバー計測を使う場合、サーバーにも同じ版を導入してください。Fabric 版はクライアント専用です。起動までを自動テストで確認しており、ワールド内の操作は未検証です。
+**マルチプレイ**で整理、一括作業、広域回収、サーバー計測を使うには、サーバーにも同じローダー・バージョンの Insight を入れてください。Fabric サーバーには Fabric API も必要です。レシピ検索やキー配置図はクライアントだけで使えます。
 
-## 木を切る前に範囲を確かめる（NeoForge）
+以下の画像は NeoForge 版です。基本操作は Fabric 版も共通です。
+
+## 木を切る前に範囲を確かめる
 
 ![オークの伐採候補と左上の負荷表示](docs/screenshots/tree.png)
 
@@ -39,11 +43,11 @@ Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調�
 
 導入前の建築物などは自然の木と区別できない場合があります。既存のワールドでは先にバックアップを取ってください。JIS 配列でキーが反応しない場合は、操作設定の「一括破壊の切り替え」を変更できます。
 
-## 作り方と使い道を調べる（両ローダー）
+## 作り方と使い道を調べる
 
 ![ダイヤモンドのツルハシに必要なダイヤモンド3個と棒2本の配置](docs/screenshots/recipes.png)
 
-**K** で「ダイヤモンド」を検索し、左の一覧からツルハシを選ぶと、右側に材料の配置が表示されます。材料をクリックすると、その材料の作り方までたどれます。画像は NeoForge 版です。
+**K** で「ダイヤモンド」を検索し、左の一覧からツルハシを選ぶと、右側に材料の配置が表示されます。材料をクリックすると、その材料の作り方までたどれます。
 
 | やりたいこと | 操作 |
 |---|---|
@@ -53,13 +57,13 @@ Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調�
 | 必要な材料の合計を調べる | ＋と−で製作回数を変更する |
 | よく使うレシピを保存する | ☆を押す |
 
-## キーの競合を調べる（NeoForge）
+## キーの競合を調べる
 
 ![キー配置図でWに割り当てられた前進を確認する画面](docs/screenshots/keys.png)
 
 **操作設定 → キー割り当て → キー配置図** でキーを押すと、図の下に操作名が表示されます。緑は空き、青は使用中、黄土色は共有、赤は競合です。右上で US 配列と JIS 配列を切り替えられます。
 
-## 表示と一括作業を設定する（NeoForge）
+## 表示と一括作業を設定する
 
 ![上段に表示設定、下段にワールドごとの一括作業と回収の設定](docs/screenshots/settings.png)
 
@@ -67,7 +71,7 @@ Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調�
 
 収納画面で **R** を押すと、カーソルが所持品の枠にある場合は所持品、それ以外は収納を整理します。固定したい所持品の枠は **Alt ＋ 左クリック** で指定できます。
 
-[NeoForge の機能一覧](docs/features.md) · [開発と検証](docs/development.md) · [リリース履歴](https://github.com/xpotato-mc/principia-insight/releases)
+[機能一覧](docs/features.md) · [開発と検証](docs/development.md) · [リリース履歴](https://github.com/xpotato-mc/principia-insight/releases)
 
 ## MOD パックへの同梱
 

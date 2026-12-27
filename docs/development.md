@@ -2,11 +2,19 @@
 
 JDK 21 を使用し、リポジトリ直下で実行します。Windows では `./gradlew` を `gradlew.bat` に置き換えてください。
 
+## 共通実装とローダー別の処理
+
+`shared/src/main/java` に採掘・伐採、整理、レシピ画面、設定画面、HUD、収納記録を置き、`search/src/main/java` に検索と計測の処理を置きます。両ビルドが同じ Java ソースをコンパイルします。Architectury API のインストールは不要です。
+
+ローダーに依存するイベント登録、通信、設定の保存は NeoForge の `src/main/java` と Fabric の `fabric/src/main/java` で実装します。サーバー側の接続部分は `ServerPlatform`、クライアント側は `ClientPlatform` と `PrincipiaClient` です。両者のゲーム内判定は `shared/src/gameTest/java` の同じ試験で確認します。
+
 ## Fabric
 
 - `./gradlew -p fabric build` で配布用 JAR を `fabric/build/libs/` に生成します。
-- `./gradlew -p fabric runClient` で起動します。[Fabric CI](../.github/workflows/fabric.yml) は JAR の内容とクライアントの起動を確認します。ワールド内での検索・履歴・お気に入りの操作は別途確認が必要です。
-- 検索画面は `shared/src/main/java`、検索処理は `search/src/main/java` にあり、両ローダーから参照します。
+- `./gradlew -p fabric runClient` で通常起動します。Mod Menu は任意です。
+- `./gradlew -p fabric -PinsightTests runServer` で GameTest を実行します。試験専用のインスタンスを使ってください。
+- `INSIGHT_CLIENT_SMOKE=1 ./gradlew -p fabric -PinsightTests runClient` は試験用ワールドを作成し、検索、お気に入り、履歴、サーバー設定の応答を確認します。[Fabric CI](../.github/workflows/fabric.yml) では配布用 JAR を試験前に分離します。
+- 素材や製紙の連携先は Fabric の `principia_insight:client` エントリーポイントに `Runnable` を登録し、`PrincipiaClient.materialProvider`、`inkProvider`、`register` を呼びます。連携先の Fabric 版は同梱していません。
 
 ## NeoForge
 
