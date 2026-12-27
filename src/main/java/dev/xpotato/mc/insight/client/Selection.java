@@ -36,7 +36,17 @@ final class Selection {
     private static final java.util.BitSet completed=new java.util.BitSet();
     private static boolean rendered, started, running;
 
+    private static boolean enabled;
+    private static net.minecraft.core.Direction face;
+    private static int nextRequest;
+
     static void clear() {
+        enabled=false;
+        nextRequest=0;
+        reset();
+    }
+
+    private static void reset() {
         preview = null;
         tool = null;
         root = current = null;
@@ -53,7 +63,7 @@ final class Selection {
     private static void cancel(Minecraft mc) {
         if (mc.player!=null && mc.player.connection.hasChannel(Action.TYPE))
             PacketDistributor.sendToServer(new Action(0,BlockPos.ZERO,false));
-        clear();
+        reset();
     }
 
     private static boolean sameTool(Minecraft mc) {
@@ -62,14 +72,35 @@ final class Selection {
 
     static void tick(Minecraft mc) {
         boolean press = PrincipiaClient.chain.consumeClick();
-        if (request!=0) {
-            if (press || mc.player==null || mc.level==null || mc.player.isShiftKeyDown()
-                    || (!running && !ready(mc)) || (!started && (!sameTool(mc) || mc.player.tickCount-start>=100)))
-                cancel(mc);
+        if (mc.player==null || mc.level==null || !mc.player.connection.hasChannel(Action.TYPE)) {
+            clear();
             return;
         }
-        if (!press || !ready(mc) || !(mc.hitResult instanceof BlockHitResult hit)
-                || hit.getType()!=HitResult.Type.BLOCK || !mc.player.connection.hasChannel(Action.TYPE)) return;
+        if (press && mc.screen==null) {
+            enabled=!enabled;
+            mc.player.displayClientMessage(Component.translatable(enabled?"insight.chain_on":"insight.chain_off"),true);
+            if (!enabled && request!=0) cancel(mc);
+        }
+        if (!enabled) return;
+        // Never retarget a confirmed job, including its server-side pause window.
+        if (started) {
+            if (mc.player.isShiftKeyDown() || (!running && !ready(mc))) cancel(mc);
+            return;
+        }
+        if (!ready(mc) || !(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType()!=HitResult.Type.BLOCK || mc.player.getMainHandItem().isEmpty()
+                || mc.player.isCreative() || mc.player.isSpectator()) {
+            if (request!=0) cancel(mc);
+            return;
+        }
+        int now=mc.player.tickCount;
+        if (request!=0) {
+            if (matches(hit) && sameTool(mc) && now-start<95) return;
+            cancel(mc);
+        }
+        if (now<nextRequest) return;
+        nextRequest=now+5;
+        face=hit.getDirection();
         if (++serial==0) serial++;
         request = serial;
         root = hit.getBlockPos();
@@ -79,12 +110,16 @@ final class Selection {
         PacketDistributor.sendToServer(new Action(request,root,false));
     }
 
+    private static boolean matches(BlockHitResult hit) {
+        return hit.getType()==HitResult.Type.BLOCK && root.equals(hit.getBlockPos()) && face==hit.getDirection();
+    }
+
     static void receive(Action.Preview reply) {
         if (request==0 || reply.id()!=request) return;
         if (reply.targets().isEmpty()) {
             var p = Minecraft.getInstance().player;
-            if (p!=null && preview==null && !running) p.displayClientMessage(Component.translatable("insight.none"),true);
-            clear();
+            if (p!=null && preview==null) nextRequest=Math.max(nextRequest,p.tickCount+10);
+            reset();
         } else if (started && reply.targets().size()==1 && preview!=null) {
             var pos=reply.targets().getFirst();
             if (root.equals(pos)) {
@@ -101,7 +136,7 @@ final class Selection {
         if (!e.getEntity().level().isClientSide || request==0 || started || e.getAction()!=LeftClickBlock.Action.START) return;
         var mc = Minecraft.getInstance();
         if (!rendered || !ready(mc) || e.getEntity()!=mc.player || !sameTool(mc)
-                || mc.player.tickCount-start>=100 || !root.equals(e.getPos())) {
+                || !(mc.hitResult instanceof BlockHitResult hit) || !matches(hit) || mc.player.tickCount-start>=100 || !root.equals(e.getPos())) {
             cancel(mc);
             return;
         }
@@ -147,8 +182,7 @@ final class Selection {
         var mc = Minecraft.getInstance();
         if (preview==null || running || !ready(mc)) return;
         var text = started ? Component.translatable("insight.working",PrincipiaClient.chain.getTranslatedKeyMessage())
-                : Component.translatable("insight.preview",preview.targets().size(),
-                        Math.max(0,(119-mc.player.tickCount+start)/20));
+                : Component.translatable("insight.preview",preview.targets().size());
         g.drawCenteredString(mc.font,text,g.guiWidth()/2,g.guiHeight()/2+18,0xffdc98);
     }
 }

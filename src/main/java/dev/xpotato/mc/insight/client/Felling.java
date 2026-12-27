@@ -9,9 +9,18 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 final class Felling {
-    private record Motion(Action.Fall fall, long start) {}
+    private record Motion(Action.Fall fall, long start, int duration) {}
     private static final ArrayDeque<Motion> motions = new ArrayDeque<>();
-    private static final int DURATION = 14;
+    static int duration(Action.Fall fall) {
+        int height=fall.height(), radius=0;
+        for (var part:fall.parts()) {
+            var pos=part.offset();
+            height=Math.max(height,pos.getY()+1);
+            radius=Math.max(radius,Math.max(Math.abs(pos.getX()),Math.abs(pos.getZ())));
+        }
+        double ticks=14*Math.sqrt(Math.max(1,height)/5.0)+Math.min(5,radius*.6)+Math.min(4,fall.parts().size()/60.0);
+        return Math.clamp(Math.round(ticks),12,42);
+    }
 
     static void clear() {
         motions.clear();
@@ -20,7 +29,7 @@ final class Felling {
 
     static void input(Minecraft mc) {
         if (mc.level == null || mc.player == null) { clear(); return; }
-        if (!motions.isEmpty()) motions.removeIf(m -> mc.level.getGameTime()-m.start >= (m.fall.moving()?DURATION:60));
+        if (!motions.isEmpty()) motions.removeIf(m -> mc.level.getGameTime()-m.start >= m.duration);
     }
 
     static void show(Action.Fall fall) {
@@ -38,7 +47,7 @@ final class Felling {
             break;
         }
         if (motions.size() >= 8) motions.remove();
-        motions.add(new Motion(fall,level.getGameTime()));
+        motions.add(new Motion(fall,level.getGameTime(),fall.moving()?duration(fall):60));
     }
 
     static void render(RenderLevelStageEvent e) {
@@ -51,7 +60,7 @@ final class Felling {
             var f = motion.fall;
             var base = f.base();
             if (!mc.level.isLoaded(base)) continue;
-            float t = (mc.level.getGameTime()-motion.start+e.getPartialTick().getGameTimeDeltaPartialTick(false))/DURATION;
+            float t = (mc.level.getGameTime()-motion.start+e.getPartialTick().getGameTimeDeltaPartialTick(false))/motion.duration;
             if (!f.moving()) t=0;
             if (t < 0 || t >= 1) continue;
             float angle = 90*t*t;

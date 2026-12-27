@@ -300,6 +300,22 @@ public final class InsightGameTests {
                 "finish the original plan after leaving reach");
         p.setPos(home.x,home.y,home.z);
         command.accept("dig true");
+        command.accept("deep true");
+        for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1)))
+            level.setBlock(cell,Blocks.DIRT.defaultBlockState(),2);
+        for (var face:net.minecraft.core.Direction.values()) {
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_SHOVEL));
+            var soil=Insight.select(p,53,center,face).targets();
+            h.assertTrue(soil.size()==18 && soil.contains(center.relative(face.getOpposite()))
+                    && !soil.contains(center.relative(face)),"deep shovel "+face);
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.WOODEN_SHOVEL));
+            var shallow=Insight.select(p,54,center,face).targets();
+            h.assertTrue(shallow.size()==9 && !shallow.contains(center.relative(face.getOpposite()))
+                    && !shallow.contains(center.relative(face)),"shallow shovel "+face);
+        }
+        for (var cell:BlockPos.betweenClosed(center.offset(-1,-1,-1),center.offset(1,1,1)))
+            level.removeBlock(cell,false);
+        command.accept("deep false");
         var shovel = new ItemStack(Items.IRON_SHOVEL);
         p.setItemInHand(InteractionHand.MAIN_HAND,shovel);
         var ground = new net.minecraft.world.level.block.Block[]{Blocks.SAND,Blocks.GRAVEL,Blocks.GRASS_BLOCK,Blocks.DIRT};
@@ -310,12 +326,12 @@ public final class InsightGameTests {
             level.setBlock(column.above(),Blocks.AIR.defaultBlockState(),2);
         }
         level.setBlock(pos.north().above(),Blocks.STONE.defaultBlockState(),2);
-        var dig = Insight.select(p,55,pos);
-        h.assertTrue(dig.targets().size()==5 && !dig.targets().contains(pos.north()),"iron shovel and cover");
+        var dig = Insight.select(p,55,pos,net.minecraft.core.Direction.UP);
+        h.assertTrue(dig.targets().size()==9 && dig.targets().contains(pos.north()),"shovel plane under cover");
         Insight.confirm(p,55,pos);
         p.gameMode.destroyBlock(pos);
         advance.accept(80);
-        h.assertTrue(shovel.getDamageValue()==5 && !level.isEmptyBlock(pos.north()),"dig durability");
+        h.assertTrue(shovel.getDamageValue()==9 && !level.isEmptyBlock(pos.north().above()),"dig durability");
         for (var column : BlockPos.betweenClosed(pos.offset(-1,0,-1),pos.offset(1,0,1))) {
             h.assertTrue(level.isEmptyBlock(column)==dig.targets().contains(column)
                     && level.getBlockState(column.below()).is(Blocks.DIRT),"surface selection");
@@ -386,6 +402,7 @@ public final class InsightGameTests {
         chain(p,cut);
         advance.accept(25);
         for (var block:plan.targets()) h.assertTrue(level.isEmptyBlock(block),"preview and harvest agree at "+block);
+        treeShapes(h,p,pos,advance);
         var wideAxe=new ItemStack(Items.DIAMOND_AXE);
         p.setItemInHand(InteractionHand.MAIN_HAND,wideAxe);
         var bases=java.util.List.of(pos,pos.east(),pos.south(),pos.east().south());
@@ -424,6 +441,10 @@ public final class InsightGameTests {
                 h.assertTrue(Action.Fall.CODEC.decode(buf).equals(fall),"large tree round trip");
             } finally { buf.release(); }
         }
+        level.removeBlock(pos,false);
+        h.assertTrue(Insight.select(p,83,pos.above(2)).logs()==96 && Insight.select(p,84,pos.east()).logs()==96,
+                "partial 2x2 stump");
+        level.setBlock(pos,Blocks.SPRUCE_LOG.defaultBlockState(),2);
         chain(p,pos.east().south());
         p.setPos(home.x+16,home.y,home.z);
         advance.accept(95);
@@ -557,6 +578,53 @@ public final class InsightGameTests {
         com.mojang.logging.LogUtils.getLogger().info("XP_INSIGHT_OK");
         h.succeed();
     }
+    private static void treeShapes(GameTestHelper h,FakePlayer p,BlockPos pos,java.util.function.IntConsumer advance) {
+        var level=h.getLevel();
+        for (int shape=0;shape<3;shape++) {
+            var tool=new ItemStack(Items.DIAMOND_AXE);
+            p.setItemInHand(InteractionHand.MAIN_HAND,tool);
+            var wood=(shape==0?Blocks.OAK_LOG:shape==1?Blocks.ACACIA_LOG:Blocks.CHERRY_LOG).defaultBlockState();
+            var leaves=(shape==0?Blocks.OAK_LEAVES:shape==1?Blocks.ACACIA_LEAVES:Blocks.CHERRY_LEAVES).defaultBlockState();
+            var logs=new java.util.HashSet<BlockPos>();
+            var tips=new java.util.ArrayList<BlockPos>();
+            int top=shape==0?5:3;
+            for (int y=shape==1?2:0;y<=top;y++) logs.add(pos.above(y));
+            if (shape==0) {
+                level.setBlock(pos.east(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+                tips.add(pos.above(top));
+            } else if (shape==1) {
+                level.setBlock(pos,Blocks.SHORT_GRASS.defaultBlockState(),2);
+                for (int sign:new int[]{-1,1}) {
+                    logs.add(pos.offset(sign,4,0));
+                    tips.add(pos.offset(2*sign,5,0));
+                }
+            } else {
+                for (int sign:new int[]{-1,1}) {
+                    for (int x=1;x<=4;x++) logs.add(pos.offset(sign*x,3,0));
+                    tips.add(pos.offset(sign*5,4,0));
+                }
+            }
+            logs.addAll(tips);
+            for (var cell:logs) level.setBlock(cell,shape==2 && cell.getX()!=pos.getX() ?
+                    wood.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS,
+                            net.minecraft.core.Direction.Axis.X):wood,2);
+            var crown=new java.util.HashSet<BlockPos>();
+            for (var tip:tips) for (var side:net.minecraft.core.Direction.values())
+                if (!logs.contains(tip.relative(side))) crown.add(tip.relative(side));
+            for (var cell:crown) level.setBlock(cell,leaves,2);
+            var click=pos.above(2);
+            var plan=Insight.select(p,77,click);
+            h.assertTrue(plan.logs()==logs.size() && plan.targets().getFirst().equals(click)
+                    && plan.targets().containsAll(logs),"stem and branches "+shape+" logs "+plan.logs());
+            chain(p,click);
+            advance.accept(35);
+            h.assertTrue(logs.stream().allMatch(level::isEmptyBlock) && tool.getDamageValue()==logs.size(),"fell shape "+shape);
+            for (var cell:crown) level.removeBlock(cell,false);
+            level.removeBlock(pos.east(),false);
+            level.removeBlock(pos,false);
+        }
+    }
+
     private static void chain(FakePlayer p, BlockPos root) {
         Insight.select(p,1,root);
         Insight.confirm(p,1,root);

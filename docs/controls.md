@@ -54,7 +54,7 @@ K でレシピ検索画面を開く。製紙槽を見ているときは手順画
 
 ## 製紙と素材規格
 
-製紙も使う場合は対応する [Core と Artisans](https://github.com/xpotato-mc/principia-core)（Core と Artisans は 0.1.2-dev、Insight は 0.1.4-beta.3） を加える。分離前の Core に含まれていた検索とMob表示は Insight に移動した。古いJARは置き換える。Insight なしでも Artisans の製紙槽と操作ガイドは使える。
+製紙も使う場合は対応する [Core と Artisans](https://github.com/xpotato-mc/principia-core)（Core と Artisans は 0.1.2-dev、Insight は 0.1.4-beta.4） を加える。分離前の Core に含まれていた検索とMob表示は Insight に移動した。古いJARは置き換える。Insight なしでも Artisans の製紙槽と操作ガイドは使える。
 
 [READMEに戻る](../README.md)
 

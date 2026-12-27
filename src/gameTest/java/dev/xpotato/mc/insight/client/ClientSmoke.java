@@ -1,6 +1,7 @@
 package dev.xpotato.mc.insight.client;
 
 import dev.xpotato.mc.insight.Performance;
+import dev.xpotato.mc.insight.Action;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -23,6 +24,11 @@ public final class ClientSmoke {
         var mc=Minecraft.getInstance();
         if (mc.getOverlay()!=null || (step==0 && !(mc.screen instanceof TitleScreen))) return;
         if (step==0) {
+            var wood=Blocks.OAK_LOG.defaultBlockState();
+            java.util.function.IntUnaryOperator duration=y->Felling.duration(new Action.Fall(BlockPos.ZERO,wood,0,
+                    net.minecraft.core.Direction.NORTH,true,java.util.List.of(new Action.Part(new BlockPos(0,y,0),wood))));
+            if (duration.applyAsInt(4)>=duration.applyAsInt(24) || duration.applyAsInt(70)!=42)
+                throw new AssertionError("fall timing");
             if (!RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.CRAFTING).is(net.minecraft.world.item.Items.CRAFTING_TABLE)
                     || !RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.SMELTING).is(net.minecraft.world.item.Items.FURNACE))
                 throw new AssertionError("stations");
