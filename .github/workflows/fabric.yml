@@ -17,6 +17,24 @@ jobs:
       - run: |
           jar tf fabric/build/libs/*.jar > files.txt
           for f in LICENSE fabric.mod.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do grep -Fx "$f" files.txt; done
+      - name: Start Fabric client under Xvfb
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p fabric/run
+          echo 'onboardAccessibility:false' > fabric/run/options.txt
+          timeout 300 xvfb-run -a ./gradlew -p fabric runClient > client.log 2>&1 &
+          job=$!
+          for i in {1..145}; do
+            if grep -q 'INSIGHT_FABRIC_READY' client.log; then
+              kill "$job" || true
+              exit 0
+            fi
+            kill -0 "$job" || break
+            sleep 2
+          done
+          tail -100 client.log
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: insight-fabric

@@ -22,6 +22,7 @@ public final class PrincipiaClient implements ClientModInitializer {
     static final List<Supplier<Process>> processes=List.of();
 
     @Override public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> com.mojang.logging.LogUtils.getLogger().info("INSIGHT_FABRIC_READY"));
         var key=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.xpotato_paper.guide",
                 GLFW.GLFW_KEY_K,"key.categories.principia"));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
