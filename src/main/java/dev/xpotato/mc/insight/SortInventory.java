@@ -84,7 +84,10 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
         }
 
         private static boolean distinctHalves(CompoundContainer pair) {
-            return pair.container1!=pair.container2 && pair.container1.getContainerSize()==27
+            return pair.container1!=pair.container2
+                    && pair.container1.getClass()==ChestBlockEntity.class
+                    && pair.container2.getClass()==ChestBlockEntity.class
+                    && pair.container1.getContainerSize()==27
                     && pair.container2.getContainerSize()==27;
         }
 

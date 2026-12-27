@@ -127,7 +127,8 @@ public final class InsightGameTests {
         h.assertTrue(new SortInventory.Chest(12,enderMenu.getStateId(),rows).apply(sorter)
                 && ender.getItem(0).getCount()==2 && ender.getItem(25).isEmpty(),"own ender chest");
         enderMenu.removed(sorter);
-        var half=new net.minecraft.world.SimpleContainer(27);
+        var half=chest;
+        half.clearContent();
         half.setItem(26,new ItemStack(Items.STONE,5));
         var alias=net.minecraft.world.inventory.ChestMenu.sixRows(13,bag,
                 new net.minecraft.world.CompoundContainer(half,half));
@@ -148,9 +149,18 @@ public final class InsightGameTests {
         sorter.containerMenu=separate;
         h.assertTrue(!new SortInventory.Chest(14,separate.getStateId()).apply(sorter)
                 && restricted.isEmpty() && half.getItem(26).getCount()==5,"respect container placement rule");
-        h.assertTrue(new SortInventory.Chest(14,separate.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
-                && restricted.isEmpty() && half.getItem(0).is(Items.APPLE),"skip restricted half during transfer");
+        h.assertTrue(!new SortInventory.Chest(14,separate.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
+                && restricted.isEmpty() && half.getItem(0).isEmpty(),"reject foreign container during transfer");
         separate.removed(sorter);
+        level.setBlockAndUpdate(pos.east(),Blocks.CHEST.defaultBlockState());
+        var other=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos.east());
+        var full=net.minecraft.world.inventory.ChestMenu.sixRows(15,bag,
+                new net.minecraft.world.CompoundContainer(half,other));
+        sorter.containerMenu=full;
+        h.assertTrue(new SortInventory.Chest(15,full.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
+                && half.getItem(0).is(Items.APPLE) && bag.getItem(9).isEmpty(),"transfer to two distinct chests");
+        full.removed(sorter);
+        level.removeBlock(pos.east(),false);
         sorter.containerMenu=sorter.inventoryMenu;
         chest.clearContent();
         level.removeBlock(pos,false);
