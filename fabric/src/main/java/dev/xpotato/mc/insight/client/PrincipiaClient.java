@@ -36,7 +36,26 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
     static KeyMapping chain;
     static Options.Value<Boolean> mobHud, blockHud, jis, sorting, throughBlocks;
     static final Entries stars=new Entries("favorites",64), history=new Entries("history",20);
-    static final boolean CORE=false, PAPER=false;
+    static boolean CORE, PAPER;
+    static java.util.function.ToIntFunction<net.minecraft.world.item.ItemStack> ink = stack -> -1;
+
+    /** Called from a provider's principia_insight:client entrypoint. */
+    public static void materialProvider(java.util.function.Function<net.minecraft.world.item.ItemStack,String> provider) {
+        CoreBridge.material=java.util.Objects.requireNonNull(provider);
+        CORE=true;
+    }
+    public static void inkProvider(java.util.function.ToIntFunction<net.minecraft.world.item.ItemStack> provider) {
+        ink=java.util.Objects.requireNonNull(provider);
+        PAPER=true;
+    }
+    public static void recipesUpdated() { revision++; }
+    public static void resetWorld() {
+        Selection.clear();
+        Felling.clear();
+        TargetHud.clear();
+        StorageMemory.clear();
+        revision++;
+    }
     static int revision;
     static final List<Supplier<Process>> processes = new ArrayList<>();
     public record Process(RecipeHolder<?> preview, Component name, Supplier<Screen> guide) {}
@@ -86,6 +105,7 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
 
+        FabricLoader.getInstance().invokeEntrypoints("principia_insight:client",Runnable.class,Runnable::run);
         ClientTickEvents.END_CLIENT_TICK.register(mc->{ InventoryGestures.tick(); tick(); });
         HudRenderCallback.EVENT.register((g,dt)->render(g));
         WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
@@ -100,7 +120,7 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
             return InteractionResult.PASS;
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
-            StorageMemory.clear(); Felling.clear(); PerformanceHud.clear(); TargetHud.clear(); Selection.clear();
+            resetWorld(); PerformanceHud.clear();
         });
         ScreenEvents.AFTER_INIT.register((mc,view,w,h)->{
             KeyAtlas.attach(view);

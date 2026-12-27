@@ -16,7 +16,7 @@ jobs:
       - run: ./gradlew -p fabric --no-daemon build
       - run: |
           jar tf fabric/build/libs/*.jar > files.txt
-          for f in LICENSE fabric.mod.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do grep -Fx "$f" files.txt; done
+          for f in LICENSE fabric.mod.json insight.accesswidener insight.mixins.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{Insight,ServerPlatform,SortInventory,client/PrincipiaClient,client/RecipeBrowser,client/Selection,client/KeyAtlas,client/InventoryActions,client/InsightSettings,client/TargetHud,client/StorageMemory,search/PageScan}.class; do grep -Fx "$f" files.txt; done
       - name: Keep production JAR separate from test sources
         run: |
           if grep -E 'ClientSmoke|FabricTests|UtilityChecks|TestPlatform' files.txt; then exit 1; fi

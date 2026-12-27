@@ -4,7 +4,11 @@ loom { accessWidenerPath = file('src/main/resources/insight.accesswidener') }
 group = 'dev.xpotato.mc'
 base.archivesName = 'principia-insight-fabric-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    maven { url='https://maven.terraformersmc.com/releases'; content { includeGroup 'com.terraformersmc' } }
+}
 dependencies {
+    modCompileOnly('com.terraformersmc:modmenu:11.0.3') { transitive=false }
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings loom.officialMojangMappings()
     modImplementation 'net.fabricmc:fabric-loader:0.18.4'

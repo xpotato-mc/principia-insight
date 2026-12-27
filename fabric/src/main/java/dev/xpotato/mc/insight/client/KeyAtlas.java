@@ -38,9 +38,9 @@ final class KeyAtlas extends Screen {
     private final List<Tile> tiles = new ArrayList<>();
     private Key selected = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_W);
     private KeyMapping moving;
-    private boolean extra, plain;
+    private boolean extra;
     private int left,span,top,rows,offset;
-    private Button accept,back,prev,next,modifier;
+    private Button accept,back,prev,next;
     static Component layoutName() {
         return tr(PrincipiaClient.jis.get() ? "jis" : "us");
     }
@@ -67,7 +67,6 @@ final class KeyAtlas extends Screen {
         index.clear();
         labels.clear();
         conflicts.clear();
-        var modifiers = new ArrayList<KeyMapping>();
         for (var m : minecraft.options.keyMappings) {
             Key k=net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(m);
             var group=index.computeIfAbsent(k,unused -> new ArrayList<>());
@@ -76,16 +75,9 @@ final class KeyAtlas extends Screen {
                     conflicts.add(k);
                     break;
                 }
-                if (modifierKey(k)) modifiers.add(m);
             }
             group.add(m);
             labels.put(m,owner(m)+"  /  "+Component.translatable(m.getName()).getString());
-        }
-        for (var mod : modifiers) for (var m : minecraft.options.keyMappings) {
-            if (m!=mod && !m.isUnbound() && (m.same(mod) || mod.same(m))) {
-                conflicts.add(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mod));
-                conflicts.add(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(m));
-            }
         }
     }
     private List<KeyMapping> bindings(Key k) { return index.getOrDefault(k,List.of()); }
@@ -114,7 +106,6 @@ final class KeyAtlas extends Screen {
                     (cap.x()+cap.w())*span/76-x-1,pitch*cap.h()-1));
         }
         int mouse=left+62*span/76;
-        modifier=button(mouse,top-44,left+span-mouse,tr("keep"),() -> { plain=!plain; refresh(); });
         int y=height-22;
         button(left,y,66,tr(extra?"main":"pad"),() -> {extra=!extra; rebuildWidgets();});
         button(left+68,y,63,tr("unbound"),() -> select(InputConstants.UNKNOWN));
@@ -129,8 +120,6 @@ final class KeyAtlas extends Screen {
         offset=Math.max(0,Math.min(offset,Math.max(0,(size-1)/rows*rows)));
         prev.active=offset>0;
         next.active=offset+rows<size;
-        modifier.visible=false;
-        modifier.setMessage(tr(plain?"plain":"keep"));
         back.setMessage(tr(moving==null?"back":"cancel"));
         accept.active=moving!=null && !selected.equals(InputConstants.UNKNOWN)
                 && status(selected)==0 && !modifierKey(selected)
@@ -168,7 +157,7 @@ final class KeyAtlas extends Screen {
         for (var tile:tiles) if (tile.inside(x,y)) { if (tile.key!=null) select(tile.key); return true; }
         if (moving==null && x>=left && x<left+span && y>=top && y<top+19*rows) {
             int i=offset+(int)(y-top)/19;
-            if (i<bindings(selected).size()) { moving=bindings(selected).get(i); plain=false; refresh(); return true; }
+            if (i<bindings(selected).size()) { moving=bindings(selected).get(i); refresh(); return true; }
         }
         return super.mouseClicked(x,y,b);
     }
@@ -185,8 +174,8 @@ final class KeyAtlas extends Screen {
             g.drawString(font,tr(STATUS[i]),x+13,20,0xe6eff7);
         }
         int mouse=left+62*span/76;
-        g.fill(mouse-2,34,left+span+1,modifier.visible?top-45:top-23,0xff141d29);
-        if (!modifier.visible) g.drawCenteredString(font,tr("mouse"),mouse+(left+span-mouse)/2,top-40,0xb7c6d9);
+        g.fill(mouse-2,34,left+span+1,top-23,0xff141d29);
+        g.drawCenteredString(font,tr("mouse"),mouse+(left+span-mouse)/2,top-40,0xb7c6d9);
         Tile hover=null;
         for (var t : tiles) {
             int state=t.key==null ? -1 : status(t.key);

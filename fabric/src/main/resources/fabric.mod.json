@@ -10,6 +10,7 @@
   "license": "All Rights Reserved (modpack exception, see LICENSE)",
   "environment": "*",
   "entrypoints": {
+    "modmenu": ["dev.xpotato.mc.insight.client.ModMenuIntegration"],
     "client": [
       "dev.xpotato.mc.insight.client.PrincipiaClient"
     ],
@@ -21,7 +22,7 @@
     "minecraft": "1.21.1",
     "java": ">=21",
     "fabricloader": ">=0.18.4",
-    "fabric-api": "*"
+    "fabric-api": ">=0.116.7"
   },
   "accessWidener": "insight.accesswidener",
   "mixins": [
