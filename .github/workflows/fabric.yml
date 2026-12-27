@@ -17,25 +17,27 @@ jobs:
       - run: |
           jar tf fabric/build/libs/*.jar > files.txt
           for f in LICENSE fabric.mod.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{client/PrincipiaClient,client/RecipeBrowser,search/PageScan}.class; do grep -Fx "$f" files.txt; done
+      - name: Keep production JAR separate from test sources
+        run: |
+          if grep -E 'ClientSmoke|FabricTests|UtilityChecks|TestPlatform' files.txt; then exit 1; fi
+          mkdir release
+          cp fabric/build/libs/*.jar release/
+      - name: Exercise server gameplay
+        run: |
+          set -o pipefail
+          timeout 240 ./gradlew -p fabric -PinsightTests runServer | tee server.log
+          grep -F XP_INSIGHT_OK server.log
       - name: Start Fabric client under Xvfb
         env:
+          INSIGHT_CLIENT_SMOKE: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           mkdir -p fabric/run
           echo 'onboardAccessibility:false' > fabric/run/options.txt
-          timeout 300 xvfb-run -a ./gradlew -p fabric runClient > client.log 2>&1 &
-          job=$!
-          for i in {1..145}; do
-            if grep -q 'INSIGHT_FABRIC_READY' client.log; then
-              kill "$job" || true
-              exit 0
-            fi
-            kill -0 "$job" || break
-            sleep 2
-          done
-          tail -100 client.log
-          exit 1
+          set -o pipefail
+          timeout 300 xvfb-run -a ./gradlew -p fabric -PinsightTests runClient | tee client.log
+          grep -F INSIGHT_CLIENT_OK client.log
       - uses: actions/upload-artifact@v4
         with:
           name: insight-fabric
-          path: fabric/build/libs/*.jar
+          path: release/*.jar

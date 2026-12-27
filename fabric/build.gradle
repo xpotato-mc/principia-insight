@@ -11,7 +11,19 @@ dependencies {
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.7+1.21.1'
 }
 sourceSets.main.java.srcDirs += ['../search/src/main/java','../shared/src/main/java']
+if (project.hasProperty('insightTests')) {
+    sourceSets.main.java.srcDirs += ['src/testmod/java','../shared/src/gameTest/java']
+    sourceSets.main.resources.srcDir '../src/gameTest/resources'
+    loom.runs.server.vmArg '-Dfabric-api.gametest'
+}
 processResources {
+    inputs.property('tests',project.hasProperty('insightTests'))
+    if (project.hasProperty('insightTests')) {
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replace('"entrypoints": {','"entrypoints": { "fabric-gametest": ["dev.xpotato.mc.insight.FabricTests"],')
+                    .replace('"client": [','"client": ["dev.xpotato.mc.insight.client.ClientSmoke",') }
+        }
+    }
     from('../src/main/resources') { include 'assets/**', 'data/**' }
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand(version: project.version) }

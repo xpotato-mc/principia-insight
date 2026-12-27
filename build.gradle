@@ -6,6 +6,7 @@ evaluationDependsOn(':search')
 dependencies { implementation project(':search') }
 sourceSets {
     gameTest {
+        java.srcDir "shared/src/gameTest/java"
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }

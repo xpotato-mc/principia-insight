@@ -43,7 +43,7 @@ public final class ServerPlatform implements ModInitializer {
         ResourceLocation.fromNamespaceAndPath(Insight.ID,"settings"),
         b -> b.initializer(CompoundTag::new).persistent(CompoundTag.CODEC).copyOnDeath());
     private final Options config=new Options("server");
-    private static Insight game;
+    static Insight game;
 
     Supplier<Boolean> define(String key,boolean value) { return config.define(key,value); }
     Supplier<Integer> defineInRange(String key,int value,int min,int max) { return config.defineInRange(key,value,min,max); }

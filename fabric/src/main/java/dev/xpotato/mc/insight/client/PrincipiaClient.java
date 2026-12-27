@@ -122,7 +122,7 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
             ScreenMouseEvents.allowMouseClick(view).register(InventoryGestures::press);
             ScreenMouseEvents.allowMouseScroll(view).register((v,x,y,horizontal,vertical)->InventoryGestures.scroll(v,x,y,vertical));
             ScreenMouseEvents.afterMouseRelease(view).register((v,x,y,b)->InventoryGestures.release());
-            ScreenKeyboardEvents.afterKeyPress(view).register((v,key,scan,mods)->sortKey(v,key,scan));
+            ScreenKeyboardEvents.afterKeyPress(view).register((v,key,scan,modifiers)->sortKey(v,key,scan));
         });
     }
     public static void zoom(double fov) { TargetHud.observeFov(fov); }
