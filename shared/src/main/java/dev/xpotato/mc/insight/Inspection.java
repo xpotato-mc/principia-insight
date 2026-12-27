@@ -11,8 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public record Inspection(int entity) implements CustomPacketPayload {
     public static final List<String> KEYS = List.of("ore","stone","dig","tree","pickup","swap","deep");
@@ -68,17 +66,17 @@ public record Inspection(int entity) implements CustomPacketPayload {
                 ? "axe" : s.is(BlockTags.MINEABLE_WITH_SHOVEL) ? "shovel" : s.is(BlockTags.MINEABLE_WITH_HOE) ? "hoe" : "";
     }
 
-    static void register(PayloadRegistrar registrar,Consumer<ServerPlayer> settings) {
+    static void register(ServerPayloads registrar,Consumer<ServerPlayer> settings) {
         var next = new WeakHashMap<ServerPlayer,Integer>();
         registrar.playToServer(TYPE, StreamCodec.<FriendlyByteBuf,Inspection>of(
                 (b,q)->b.writeInt(q.entity),b->new Inspection(b.readInt())),(q,c)->{
             var p=(ServerPlayer)c.player();
             if (q.entity==SETTINGS) { settings.accept(p); return; }
             int now=p.getServer().getTickCount();
-            if (!p.connection.hasChannel(Effects.TYPE) || now<next.getOrDefault(p,0)) return;
+            if (!ServerPlatform.canSend(p,Effects.TYPE) || now<next.getOrDefault(p,0)) return;
             next.put(p,now+5);
             if (p.level().getEntity(q.entity) instanceof Mob mob && visible(p,mob))
-                PacketDistributor.sendToPlayer(p,Effects.read(mob));
+                ServerPlatform.send(p,Effects.read(mob));
         }).playToClient(Flags.TYPE,StreamCodec.<FriendlyByteBuf,Flags>of(
                 (b,f)->{ b.writeByte(f.allowed); b.writeByte(f.active); },
                 b->new Flags(b.readUnsignedByte(),b.readUnsignedByte())),(f,c)->Flags.receive.accept(f))

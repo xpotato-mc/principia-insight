@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.xpotato.mc.insight.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlacementMixin",
+    "MiningMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

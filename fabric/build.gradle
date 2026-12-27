@@ -1,5 +1,6 @@
 plugins { id 'fabric-loom' version '1.14.9' }
-version = '0.1.4-alpha.1'
+version = '0.1.5-beta.1'
+loom { accessWidenerPath = file('src/main/resources/insight.accesswidener') }
 group = 'dev.xpotato.mc'
 base.archivesName = 'principia-insight-fabric-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -11,7 +12,7 @@ dependencies {
 }
 sourceSets.main.java.srcDirs += ['../search/src/main/java','../shared/src/main/java']
 processResources {
-    from('../src/main/resources') { include 'assets/**' }
+    from('../src/main/resources') { include 'assets/**', 'data/**' }
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand(version: project.version) }
 }

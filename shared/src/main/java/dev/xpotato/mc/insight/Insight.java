@@ -10,10 +10,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,16 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.*;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-@Mod("principia_insight")
 public final class Insight {
     public static final String ID = "principia_insight";
     private static final String FLAGS = ID + "_settings";
@@ -47,18 +34,18 @@ public final class Insight {
     private static TagKey<Block> tag(String path) {
         return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ID, path));
     }
-    private final ModConfigSpec.BooleanValue names;
-    private final ModConfigSpec.IntValue limit, radius, wideLimit;
-    private final Map<String, ModConfigSpec.BooleanValue> allowed = new LinkedHashMap<>();
+    private final java.util.function.Supplier<Boolean> names;
+    private final java.util.function.Supplier<Integer> limit, radius, wideLimit;
+    private final Map<String, java.util.function.Supplier<Boolean>> allowed = new LinkedHashMap<>();
     private final Map<ServerPlayer, Batch> work = new WeakHashMap<>();
 
     private final Map<ServerPlayer,Integer> requests = new WeakHashMap<>();
     private final Map<ServerPlayer,Integer> lastTreeHint=new WeakHashMap<>();
     private static Insight runtime;
     private final Map<ServerPlayer,Integer> lastSort = new WeakHashMap<>();
-    private final ModConfigSpec.BooleanValue sortEnabled;
+    private final java.util.function.Supplier<Boolean> sortEnabled;
 
-    private void sort(ServerPlayer player, SortInventory.Chest chest,SortInventory inventory) {
+    void sort(ServerPlayer player, SortInventory.Chest chest,SortInventory inventory) {
         if (!sortEnabled.get() || work.containsKey(player)) return;
         Integer last = lastSort.get(player);
         // A single hovered slot may move once per tick. Bulk operations remain throttled.
@@ -69,7 +56,7 @@ public final class Insight {
         else chest.apply(player);
     }
 
-    private void handle(ServerPlayer p, Action a) {
+    void handle(ServerPlayer p, Action a) {
         if (a.id()==0) { stop(p); return; }
         if (a.confirm()) {
             confirm(p,a.id(),a.root());
@@ -77,18 +64,18 @@ public final class Insight {
         }
         var last = requests.get(p);
         if (last!=null && p.tickCount-last<4) {
-            if (p.connection.hasChannel(Action.Preview.TYPE))
-                PacketDistributor.sendToPlayer(p,new Action.Preview(a.id(),List.of(),0));
+            if (ServerPlatform.canSend(p,Action.Preview.TYPE))
+                ServerPlatform.send(p,new Action.Preview(a.id(),List.of(),0));
             return;
         }
         requests.put(p,p.tickCount);
         stop(p);
-        if (!p.connection.hasChannel(Action.Preview.TYPE)) return;
+        if (!ServerPlatform.canSend(p,Action.Preview.TYPE)) return;
         var hit = p.pick(Math.min(6,p.blockInteractionRange()),1,false);
         if (hit instanceof net.minecraft.world.phys.BlockHitResult block && hit.getType()==HitResult.Type.BLOCK
                 && block.getBlockPos().equals(a.root())) {
-            PacketDistributor.sendToPlayer(p,select(p,a.id(),a.root(),block.getDirection()));
-        } else PacketDistributor.sendToPlayer(p,new Action.Preview(a.id(),List.of(),0));
+            ServerPlatform.send(p,select(p,a.id(),a.root(),block.getDirection()));
+        } else ServerPlatform.send(p,new Action.Preview(a.id(),List.of(),0));
     }
 
     // Entry point for server-side integrations. Clients supply no list or block states.
@@ -131,81 +118,61 @@ public final class Insight {
 
     public static void cancel(ServerPlayer p) { runtime.stop(p); }
 
-    public Insight(ModContainer container, net.neoforged.bus.api.IEventBus bus) {
-        runtime = this;
-        Placed.register(bus);
-        bus.addListener((RegisterPayloadHandlersEvent e) -> Inspection.register(e.registrar("1").optional(),this::sendFlags));
-        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
-                .playToServer(SortInventory.TYPE, SortInventory.CODEC, (a,c) -> sort((ServerPlayer)c.player(),null,a))
-                .playToServer(SortInventory.Chest.TYPE, SortInventory.Chest.CODEC, (a,c) -> sort((ServerPlayer)c.player(),a,null))
-                .playToServer(Action.TYPE, Action.CODEC, (a,c) -> handle((ServerPlayer)c.player(),a))
-                .playToClient(Performance.TYPE, Performance.CODEC, (s,c) -> Performance.receive.accept(s))
-                .playToClient(Action.Preview.TYPE, Action.Preview.CODEC, (f,c) -> Action.Preview.display.accept(f))
-                .playToClient(Action.Fall.TYPE, Action.Fall.CODEC, (f,c) -> Action.Fall.display.accept(f)));
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.EntityPlaceEvent e) -> {
-            if (!(e.getLevel() instanceof ServerLevel l) || !(e.getEntity() instanceof Player)) return;
-            if (e instanceof BlockEvent.EntityMultiPlaceEvent multi) {
-                for (var snap : multi.getReplacedBlockSnapshots())
-                    Placed.mark(l,snap.getPos(),!kind(snap.getCurrentState()).isEmpty());
-            } else Placed.mark(l,e.getPos(),!kind(e.getPlacedBlock()).isEmpty());
-        });
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent e) -> {
-            if (e.getLevel() instanceof ServerLevel l && e.getPlayer().isCreative()) Placed.mark(l,e.getPos(),false);
-            if (!(e.getPlayer() instanceof ServerPlayer p)) return;
-            var b = work.get(p);
-            if (b!=null && !b.running && b.confirmed && b.root.equals(e.getPos())
-                    && b.waiting(p) && !b.equip(p)) {
-                e.setCanceled(true);
-                stop(p);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); lastSort.remove(p); lastTreeHint.remove(p); }
-        });
-        var config = new ModConfigSpec.Builder();
+    Insight(ServerPlatform config) {
+        runtime=this;
         for (String name : Inspection.KEYS) allowed.put(name, config.define(name, true));
-        Performance.register(config.define("sharePerformance",true));
+        config.performance(config.define("sharePerformance",true));
         sortEnabled = config.define("inventorySort", true);
         names = config.define("moddedNameFallback", true);
         wideLimit = config.defineInRange("wideTreeLogs",128,0,128);
         limit = config.defineInRange("blocksIncludingFirst", 32, 1, 64);
         radius = config.defineInRange("pickupRadius", 4, 1, 8);
-        container.registerConfig(ModConfig.Type.SERVER, config.build());
-        NeoForge.EVENT_BUS.addListener((LeftClickBlock e) -> {
-            if (!(e.getEntity() instanceof ServerPlayer p)) return;
-            var b = work.get(p);
-            if (b==null || b.running || !b.confirmed) return;
-            if (e.getAction()==LeftClickBlock.Action.ABORT) b.interrupted=true;
-            if (e.getAction()==LeftClickBlock.Action.START) {
-                if (!b.root.equals(e.getPos())) stop(p);
-                else b.interrupted=false;
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(this::commands);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::drops);
-        NeoForge.EVENT_BUS.addListener(this::tick);
+    }
+
+    boolean beforeBreak(ServerPlayer p,BlockPos pos) {
+        var b=work.get(p);
+        if (b!=null && !b.running && b.confirmed && b.root.equals(pos) && b.waiting(p) && !b.equip(p)) {
+            stop(p);
+            return false;
+        }
+        return true;
+    }
+
+    void logout(ServerPlayer p) {
+        stop(p);
+        requests.remove(p);
+        lastSort.remove(p);
+        lastTreeHint.remove(p);
+    }
+
+    void attack(ServerPlayer p,BlockPos pos,boolean abort) {
+        var b=work.get(p);
+        if (b==null || b.running || !b.confirmed) return;
+        if (abort) b.interrupted=true;
+        else if (!b.root.equals(pos)) stop(p);
+        else b.interrupted=false;
     }
 
     private boolean enabled(ServerPlayer p, String key) {
-        var data = p.getPersistentData();
-        if (!data.contains(Player.PERSISTED_NBT_TAG)) return false;
-        var saved = data.getCompound(Player.PERSISTED_NBT_TAG);
+        var data = ServerPlatform.data(p);
+        if (!data.contains("PlayerPersisted")) return false;
+        var saved = data.getCompound("PlayerPersisted");
         return saved.contains(FLAGS) && saved.getCompound(FLAGS).getBoolean(key)
                 && allowed.get(key).get();
     }
 
-    private void sendFlags(ServerPlayer p) {
-        if (p.connection==null || !p.connection.getConnection().isConnected() || !p.connection.hasChannel(Inspection.Flags.TYPE)) return;
+    void sendFlags(ServerPlayer p) {
+        if (p.connection==null || !ServerPlatform.connected(p) || !ServerPlatform.canSend(p,Inspection.Flags.TYPE)) return;
         int permitted=0,active=0;
         for (int i=0;i<Inspection.KEYS.size();i++) {
             String key=Inspection.KEYS.get(i);
             if (allowed.get(key).get()) permitted |= 1<<i;
             if (enabled(p,key)) active |= 1<<i;
         }
-        PacketDistributor.sendToPlayer(p,new Inspection.Flags(permitted,active));
+        ServerPlatform.send(p,new Inspection.Flags(permitted,active));
     }
 
-    private void commands(RegisterCommandsEvent event) {
+    void commands(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
         var root = Commands.literal("insight");
         for (var key : allowed.keySet()) {
             root.then(Commands.literal(key).executes(c -> {
@@ -220,24 +187,24 @@ public final class Insight {
                     p.sendSystemMessage(Component.literal("Insight " + key + " disabled by server"));
                     return 0;
                 }
-                var data = p.getPersistentData();
-                var saved = data.getCompound(Player.PERSISTED_NBT_TAG);
+                var data = ServerPlatform.data(p);
+                var saved = data.getCompound("PlayerPersisted");
                 CompoundTag flags = saved.getCompound(FLAGS);
                 flags.putBoolean(key, on);
                 saved.put(FLAGS, flags);
-                data.put(Player.PERSISTED_NBT_TAG, saved);
+                data.put("PlayerPersisted", saved);
                 if (!on && !key.equals("pickup")) stop(p);
                 sendFlags(p);
                 p.sendSystemMessage(Component.literal("Insight " + key + " = " + on));
                 return 1;
             })));
         }
-        event.getDispatcher().register(root);
+        dispatcher.register(root);
     }
 
-    private String kind(BlockState state) {
+    String kind(BlockState state) {
         if (state.is(DENY) || state.hasBlockEntity()) return "";
-        if (state.is(Tags.Blocks.ORES) || state.is(ORES)) return "ore";
+        if (state.is(ServerPlatform.ORES) || state.is(ORES)) return "ore";
         if (state.is(BlockTags.LOGS) || state.is(LOGS)) return "tree";
         if (state.is(STONES) || state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)
                 || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE) || state.is(Blocks.GRANITE)
@@ -258,26 +225,23 @@ public final class Insight {
     }
 
     private static boolean suitable(ItemStack tool, String key) {
-        return !tool.isEmpty() && tool.canPerformAction(key.equals("tree") ? ItemAbilities.AXE_DIG
-                : key.equals("dig") ? ItemAbilities.SHOVEL_DIG : ItemAbilities.PICKAXE_DIG);
+        return ServerPlatform.suitable(tool,key);
     }
 
-    private void drops(BlockDropsEvent event) {
-        if (event.isCanceled()) return;
-        var l = event.getLevel();
-        if (Placed.has(l,event.getPos())) {
-            Placed.mark(l,event.getPos(),false);
+    void drops(ServerLevel l, BlockPos pos,BlockState state,ServerPlayer p,ItemStack tool) {
+        if (Placed.has(l,pos)) {
+            Placed.mark(l,pos,false);
             return;
         }
-        if (!(event.getBreaker() instanceof ServerPlayer p)) return;
+        if (p==null) return;
         var batch = work.get(p);
         if (batch==null || batch.running) return;
-        if (batch.confirmed && batch.fresh(p) && batch.root.equals(event.getPos()) && l==p.level()
-                && batch.original==event.getState() && batch.tool.is(event.getTool().getItem())
+        if (batch.confirmed && batch.fresh(p) && batch.root.equals(pos) && l==p.level()
+                && batch.original==state && batch.tool.is(tool.getItem())
                 && !underfoot(p,batch.root) && p.canInteractWithBlock(batch.root,0)) {
             batch.running=true;
-            if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
-                PacketDistributor.sendToPlayer(p,new Action.Preview(batch.id,List.of(batch.root),0));
+            if (p.connection!=null && ServerPlatform.connected(p) && ServerPlatform.canSend(p,Action.Preview.TYPE))
+                ServerPlatform.send(p,new Action.Preview(batch.id,List.of(batch.root),0));
         } else stop(p);
     }
 
@@ -291,13 +255,12 @@ public final class Insight {
         if (batch != null) {
             batch.finishFall(p);
             batch.clear(p);
-            if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
-                PacketDistributor.sendToPlayer(p,new Action.Preview(batch.id,List.of(),0));
+            if (p.connection!=null && ServerPlatform.connected(p) && ServerPlatform.canSend(p,Action.Preview.TYPE))
+                ServerPlatform.send(p,new Action.Preview(batch.id,List.of(),0));
         }
     }
 
-    private void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+    void tick(ServerPlayer p) {
         var batch = work.get(p);
         if (batch != null && !batch.step(p)) stop(p);
         if (survival(p) && (p.tickCount + p.getId()) % 5 == 0 && enabled(p,"pickup")) pickup(p);
@@ -366,8 +329,8 @@ public final class Insight {
             var fall=new Action.Fall(base,original,0,falling,moving,List.copyOf(leaves));
             for (var viewer:level.players())
                 if (root.closerToCenterThan(viewer.position(),48) && viewer.connection!=null
-                        && viewer.connection.getConnection().isConnected() && viewer.connection.hasChannel(Action.Fall.TYPE))
-                    PacketDistributor.sendToPlayer(viewer,fall);
+                        && ServerPlatform.connected(viewer) && ServerPlatform.canSend(viewer,Action.Fall.TYPE))
+                    ServerPlatform.send(viewer,fall);
         }
 
         void finishFall(ServerPlayer p) {
@@ -411,16 +374,16 @@ public final class Insight {
                 var enchantments = p.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
                 var silk = enchantments.getHolderOrThrow(Enchantments.SILK_TOUCH);
                 var fortune = enchantments.getHolderOrThrow(Enchantments.FORTUNE);
-                boolean hasSilk = tool.getEnchantmentLevel(silk)>0;
-                boolean hasFortune = tool.getEnchantmentLevel(fortune)>0;
+                boolean hasSilk = ServerPlatform.enchantment(tool,silk)>0;
+                boolean hasFortune = ServerPlatform.enchantment(tool,fortune)>0;
                 int best = -1, bestLevel = -1;
                 for (int i=0;i<inventory.items.size();i++) {
                     var candidate = inventory.getItem(i);
                     if (i==slot || !candidate.is(tool.getItem()) || candidate.getCount()!=1
                             || !suitable(candidate,key) || candidate.isDamageableItem()
                             && candidate.getMaxDamage()-candidate.getDamageValue()<=1) continue;
-                    int level = candidate.getEnchantmentLevel(fortune);
-                    if ((candidate.getEnchantmentLevel(silk)>0)!=hasSilk || (level>0)!=hasFortune) continue;
+                    int level = ServerPlatform.enchantment(candidate,fortune);
+                    if ((ServerPlatform.enchantment(candidate,silk)>0)!=hasSilk || (level>0)!=hasFortune) continue;
                     // No component equality: wear, custom data and utility enchantments may differ.
                     if (level>bestLevel) {
                         best=i;
@@ -449,7 +412,7 @@ public final class Insight {
 
         boolean accepts(ServerPlayer p, BlockPos pos, BlockState state) {
             var l = p.serverLevel();
-            if (!safe(p,pos) || !kind(state).equals(key) || !state.canHarvestBlock(l,pos,p)
+            if (!safe(p,pos) || !kind(state).equals(key) || !ServerPlatform.harvest(state,l,pos,p)
                     || state.getDestroySpeed(l,pos)<0) return false;
             return key.equals("dig") || state.is(original.getBlock());
         }
@@ -467,7 +430,7 @@ public final class Insight {
                 if (!l.isLoaded(pos)) continue;
                 var state = l.getBlockState(pos);
                 if (tree) {
-                    if (!foliage(state) || !safe(p,pos) || !state.canHarvestBlock(l,pos,p) || state.getDestroySpeed(l,pos)<0) continue;
+                    if (!foliage(state) || !safe(p,pos) || !ServerPlatform.harvest(state,l,pos,p) || state.getDestroySpeed(l,pos)<0) continue;
                 } else if (!accepts(p,pos,state)) continue;
                 targets.put(pos,state);
                 expand(pos);
@@ -769,8 +732,8 @@ public final class Insight {
             int duration = Math.max(4,(int)Math.ceil(1.0/speed));
             if (stage==0) {
                 // A single position moves the highlight without resending the plan.
-                if (p.connection!=null && p.connection.getConnection().isConnected() && p.connection.hasChannel(Action.Preview.TYPE))
-                    PacketDistributor.sendToPlayer(p,new Action.Preview(id,List.of(pos),0));
+                if (p.connection!=null && ServerPlatform.connected(p) && ServerPlatform.canSend(p,Action.Preview.TYPE))
+                    ServerPlatform.send(p,new Action.Preview(id,List.of(pos),0));
                 l.playSound(null,pos,state.getSoundType(l,pos,p).getHitSound(),SoundSource.BLOCKS,0.55f,1.1f);
                 l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
                         pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5,6,0.35,0.35,0.35,0.03);
@@ -787,8 +750,8 @@ public final class Insight {
         boolean dropLeaf(ServerPlayer p, BlockPos pos, BlockState state, boolean silk) {
             var l = p.serverLevel();
             if (silk) return p.gameMode.destroyBlock(pos);
-            // Ordinary decay uses empty-tool loot, only after NeoForge and area protection agree.
-            return !CommonHooks.fireBlockBreak(l,p.gameMode.getGameModeForPlayer(),p,pos,state).isCanceled()
+            // Ordinary decay uses empty-tool loot, only after loader and area protection agree.
+            return ServerPlatform.allowLeaf(l,p,pos,state)
                     && valid(p) && l.getBlockState(pos)==state && l.destroyBlock(pos,true,p);
         }
 
@@ -826,9 +789,9 @@ public final class Insight {
                 if (!l.isLoaded(pos)) return false;
                 var s = l.getBlockState(pos);
                 if (!s.is(targets.get(pos).getBlock()) || !foliage(s)
-                        || !safe(p,pos) || !s.canHarvestBlock(l,pos,p) || s.getDestroySpeed(l,pos)<0) continue;
+                        || !safe(p,pos) || !ServerPlatform.harvest(s,l,pos,p) || s.getDestroySpeed(l,pos)<0) continue;
                 if (!valid(p)) return false;
-                boolean silk = tool.getEnchantmentLevel(l.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                boolean silk = ServerPlatform.enchantment(tool,l.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
                         .getHolderOrThrow(Enchantments.SILK_TOUCH))>0;
                 if (silk && !equip(p)) return false;
                 attempts++;

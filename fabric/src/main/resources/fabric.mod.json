@@ -3,15 +3,18 @@
   "id": "principia_insight",
   "version": "${version}",
   "name": "Principia: Insight",
-  "description": "Client recipe browser and item catalog for Fabric",
+  "description": "Recipe lookup, inspection and optional survival utilities",
   "authors": [
     "Xpotato1024"
   ],
   "license": "All Rights Reserved (modpack exception, see LICENSE)",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
     "client": [
       "dev.xpotato.mc.insight.client.PrincipiaClient"
+    ],
+    "main": [
+      "dev.xpotato.mc.insight.ServerPlatform"
     ]
   },
   "depends": {
@@ -19,5 +22,9 @@
     "java": ">=21",
     "fabricloader": ">=0.18.4",
     "fabric-api": "*"
-  }
+  },
+  "accessWidener": "insight.accesswidener",
+  "mixins": [
+    "insight.mixins.json"
+  ]
 }
