@@ -53,6 +53,7 @@ public final class Insight {
     private final Map<ServerPlayer, Batch> work = new WeakHashMap<>();
 
     private final Map<ServerPlayer,Integer> requests = new WeakHashMap<>();
+    private final Map<ServerPlayer,Integer> lastTreeHint=new WeakHashMap<>();
     private static Insight runtime;
     private final Map<ServerPlayer,Integer> lastSort = new WeakHashMap<>();
     private final ModConfigSpec.BooleanValue sortEnabled;
@@ -109,7 +110,13 @@ public final class Insight {
         var key = kind(state);
         if (key.isEmpty() || !enabled(p,key) || !suitable(p.getMainHandItem(),key)) return none;
         var batch = new Batch(p,key,root,state,id,normal);
-        if (!batch.accepts(p,root,state) || !batch.prepare(p)) return none;
+        if (!batch.accepts(p,root,state) || !batch.prepare(p)) {
+            if (batch.tree && p.connection!=null && p.tickCount-lastTreeHint.getOrDefault(p,-100)>=100) {
+                lastTreeHint.put(p,p.tickCount);
+                p.displayClientMessage(Component.translatable("insight.tree."+batch.reason,batch.cap),true);
+            }
+            return none;
+        }
         work.put(p,batch);
         return new Action.Preview(id,List.copyOf(batch.targets.keySet()),batch.height);
     }
@@ -153,7 +160,7 @@ public final class Insight {
             }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); lastSort.remove(p); }
+            if (e.getEntity() instanceof ServerPlayer p) { stop(p); requests.remove(p); lastSort.remove(p); lastTreeHint.remove(p); }
         });
         var config = new ModConfigSpec.Builder();
         for (String name : Inspection.KEYS) allowed.put(name, config.define(name, true));
@@ -347,6 +354,11 @@ public final class Insight {
         BlockPos pending;
         BlockPos base;
         boolean wide;
+        String reason="protected";
+        boolean reject(String key) {
+            reason=key;
+            return false;
+        }
         int leafLimit() { return wide ? Action.MAX_LEAVES : 128; }
         Direction falling;
         List<Action.Part> crown;
@@ -481,30 +493,80 @@ public final class Insight {
             return !queue.isEmpty();
         }
 
-        // The clicked log must remain first for confirmation. Only the pivot follows the stem down.
+        private boolean upright(BlockState state) {
+            return state.is(original.getBlock()) && (!state.hasProperty(BlockStateProperties.AXIS)
+                    || state.getValue(BlockStateProperties.AXIS)==Direction.Axis.Y);
+        }
+
+        // Find the lowest unambiguous upright in the downward-connected component.
+        // Only use this fallback off the main column. The forward pass must still
+        // reach the click and validate every block, permission and exposed tip.
+        private BlockPos findStem(ServerLevel l) {
+            var visited=new HashSet<BlockPos>();
+            var frontier=new ArrayDeque<BlockPos>();
+            frontier.add(root);
+            visited.add(root);
+            BlockPos best=null;
+            boolean tie=false;
+            while (!frontier.isEmpty()) {
+                var pos=frontier.remove();
+                if (upright(l.getBlockState(pos))) {
+                    int gap=0;
+                    var below=pos.below();
+                    while (gap<3 && l.isLoaded(below) && cutSpace(l.getBlockState(below))) {
+                        below=below.below();
+                        gap++;
+                    }
+                    if (l.isLoaded(below) && l.getBlockState(below).is(BlockTags.DIRT)) {
+                        if (best==null || pos.getY()<best.getY()) {
+                            best=pos;
+                            tie=false;
+                        } else if (pos.getY()==best.getY()) tie=true;
+                    }
+                }
+                for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) for (int dy=-1;dy<=0;dy++) {
+                    var next=pos.offset(dx,dy,dz);
+                    if (visited.contains(next) || !l.isLoaded(next)
+                            || !l.getBlockState(next).is(original.getBlock())) continue;
+                    if (visited.size()>=cap || Placed.has(l,next)) return null;
+                    visited.add(next);
+                    frontier.add(next);
+                }
+            }
+            return tie ? null : best;
+        }
+
         boolean trunk(ServerPlayer p) {
             var l=p.serverLevel();
-            if (original.hasProperty(BlockStateProperties.AXIS)
-                    && original.getValue(BlockStateProperties.AXIS)!=Direction.Axis.Y) return false;
-            while (l.isLoaded(base.below()) && l.getBlockState(base.below())==original) {
+            while (l.isLoaded(base.below()) && upright(l.getBlockState(base.below()))) {
                 if (root.getY()-base.getY()>=31) return false;
                 base=base.below();
             }
+            if (!upright(l.getBlockState(base)) || !l.isLoaded(base.below())
+                    || !l.getBlockState(base.below()).is(BlockTags.DIRT)) {
+                // A cut giant has several equally plausible bases. Keep the clicked corner.
+                if (!upright(original) || !squareAt(l,base)) {
+                    var found=findStem(l);
+                    if (found==null) return reject("stem");
+                    base=found;
+                }
+            }
+            var stem=l.getBlockState(base);
             var ground=base.below();
             int gap=0;
             while (gap<3 && l.isLoaded(ground) && cutSpace(l.getBlockState(ground))) {
                 ground=ground.below();
                 gap++;
             }
-            if (!l.isLoaded(ground) || !l.getBlockState(ground).is(BlockTags.DIRT)) return false;
+            if (!l.isLoaded(ground) || !l.getBlockState(ground).is(BlockTags.DIRT)) return reject("stem");
             // A single manually cut corner can leave the first intact square above the pivot.
             for (int lift=0;lift<=3-gap;lift++) {
                 var corner=base.above(lift);
                 if (!l.isLoaded(corner) || l.getBlockState(corner)!=original) break;
                 if (squareAt(l,corner)) return wideTrunk(p,corner,ground.above());
             }
-            if (!accepts(p,base,original)) return false;
-            targets.put(base,original);
+            if (!accepts(p,base,stem)) return false;
+            targets.put(base,stem);
             var logs=new ArrayDeque<BlockPos>();
             var visited=new HashSet<BlockPos>();
             var natural=new HashSet<BlockPos>();
@@ -516,6 +578,7 @@ public final class Insight {
                 int y=pos.getY();
                 highest=Math.max(highest,y);
                 boolean leafy=false,continues=false;
+                int nearbyLeaves=0;
                 int span=radius(pos);
                 // Acacia bends one level at a time. Cherry forks can run horizontally.
                 // Never follow a limb down into a neighbouring tree.
@@ -525,8 +588,9 @@ public final class Insight {
                     var next=pos.offset(dx,dy,dz);
                     if (!l.isLoaded(next)) return false;
                     var state=l.getBlockState(next);
+                    if (foliage(state)) nearbyLeaves++;
                     if (steps==1) {
-                        if (state.is(BlockTags.PLANKS)) return false;
+                        if (state.is(BlockTags.PLANKS)) return reject("structure");
                         if (foliage(state)) {
                             natural.add(next);
                             highestLeaf=Math.max(highestLeaf,next.getY());
@@ -534,24 +598,26 @@ public final class Insight {
                         }
                     }
                     if (!state.is(original.getBlock())) {
-                        if (steps==1 && kind(state).equals("tree")) return false;
+                        if (steps==1 && kind(state).equals("tree")) return reject("structure");
                         continue;
                     }
                     if (dy<0) continue;
                     if (radius(next)>0 && independentStem(l,next)) {
-                        if (steps==1) return false;
+                        if (steps==1) return reject("structure");
                         continue;
                     }
                     if (dy>0 || radius(next)>span) continues=true;
                     if (!visited.add(next)) continue;
-                    if (visited.size()>cap || !accepts(p,next,state)) return false;
+                    if (visited.size()>cap) return reject("limit");
+                    if (!accepts(p,next,state)) return false;
                     targets.put(next,state);
                     logs.add(next);
                 }
                 // A bare bridge within a fork is valid, but an exposed beam end is not.
-                if (span>0 && !continues && !leafy) return false;
+                if (span>0 && !continues && !leafy && nearbyLeaves<3) return reject("branch");
             }
             height=targets.size();
+            reason="crown";
             return visited.contains(root) && highest-base.getY()+gap>=2
                     && highestLeaf>=highest && natural.size()>=4;
         }
@@ -640,6 +706,8 @@ public final class Insight {
             var l = p.serverLevel();
             return !underfoot(p,pos) && (running || (wide
                     ? radius(pos)<=7 && pos.getY()>=base.getY() && pos.getY()<=base.getY()+37
+                    : tree ? radius(pos)<=Math.min(9,reach) && pos.getY()>=base.getY()-1
+                            && pos.getY()<=base.getY()+reach+5
                     : pos.closerToCenterThan(p.position(),reach)))
                     && l.isLoaded(pos) && l.shouldTickBlocksAt(pos) && !Placed.has(l,pos) && l.mayInteract(p,pos);
         }

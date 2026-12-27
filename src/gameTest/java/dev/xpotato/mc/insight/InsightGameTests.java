@@ -587,7 +587,7 @@ public final class InsightGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_AXE));
         var failures=new java.util.ArrayList<String>();
         for (var key:java.util.List.of(net.minecraft.data.worldgen.features.TreeFeatures.ACACIA,
-                net.minecraft.data.worldgen.features.TreeFeatures.CHERRY)) {
+                net.minecraft.data.worldgen.features.TreeFeatures.CHERRY,net.minecraft.data.worldgen.features.TreeFeatures.FANCY_OAK)) {
             var feature=features.getHolderOrThrow(key).value();
             int count=0;
             for (int seed=0;seed<24;seed++) {
@@ -604,11 +604,22 @@ public final class InsightGameTests {
                 }
                 if (success) {
                     count++;
+                    boolean capped=logs.size()>32;
+                    for (var target:logs) {
+                        if (target.getY()>origin.getY()+5 || !p.canInteractWithBlock(target,0)) continue;
+                        var bent=Insight.select(p,81,target);
+                        if (capped ? !bent.targets().isEmpty() : bent.logs()!=logs.size() || !bent.targets().containsAll(logs)) {
+                            failures.add(key.location().getPath()+"/"+seed+"/aim "+target.subtract(origin).toShortString()+"="+bent.logs()+" of "+logs.size());
+                            if (failures.size()<=3) System.out.println("TREE_FAIL "+failures.getLast()+" "+logs.stream()
+                                    .map(b->b.subtract(origin).toShortString()).toList());
+                        }
+                        Insight.cancel(p);
+                    }
                     for(int cut=0;cut<=1;cut++) {
                         var click=origin.above(cut);
                         if (!logs.contains(click)) break;
                         var plan=Insight.select(p,100+seed,click);
-                        if (plan.logs()!=logs.size() || !plan.targets().containsAll(logs)) {
+                        if (logs.size()>32 ? !plan.targets().isEmpty() : plan.logs()!=logs.size() || !plan.targets().containsAll(logs)) {
                             failures.add(key.location().getPath()+"/"+seed+"/"+cut+"="+plan.logs()+" of "+logs.size());
                             if (failures.size()<=3) System.out.println("TREE_FAIL "+failures.getLast()+" "+logs.stream()
                                     .map(b->b.subtract(origin).toShortString()).toList());
@@ -663,6 +674,10 @@ public final class InsightGameTests {
                 if (!logs.contains(tip.relative(side))) crown.add(tip.relative(side));
             for (var cell:crown) level.setBlock(cell,leaves,2);
             var click=pos.above(2);
+            if (shape>0) {
+                var bend=shape==1 ? pos.offset(1,4,0) : pos.offset(2,3,0);
+                h.assertTrue(Insight.select(p,76,bend).logs()==logs.size(),"trace bend "+shape);
+            }
             var plan=Insight.select(p,77,click);
             h.assertTrue(plan.logs()==logs.size() && plan.targets().getFirst().equals(click)
                     && plan.targets().containsAll(logs),"stem and branches "+shape+" logs "+plan.logs());

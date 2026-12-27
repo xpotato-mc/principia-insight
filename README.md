@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.4-beta.4](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.4)
+[![Release 0.1.4-beta.5](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.5)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.4/principia-insight-neoforge-1.21.1-0.1.4-beta.4.jar)**　[0.1.4-beta.4 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.4)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.5/principia-insight-neoforge-1.21.1-0.1.4-beta.5.jar)**　[0.1.4-beta.5 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.5)
 
 ## 収納を探す・整理する
 
@@ -53,7 +53,7 @@ Minecraft Java Edition **1.21.1**、NeoForge **21.1.268**、Java **21** で動�
 | 鉱石の一括採掘 | 斜めを含めて隣接する同じ鉱石を追います。共通タグやデータパックで他MODの鉱石にも対応できます |
 | 石材の連鎖採掘 | 全等級で狙った面の同じ石材を最大3×3×1で掘ります。ダイヤ以上は「石・土2層」をONにすると最大3×3×2まで掘れます |
 | シャベルでの整地 | 砂、赤い砂、砂利、土、草ブロックが混じった土砂を狙った面に沿って最大3×3×1で掘ります。石材と同じ設定でダイヤ以上は最大3×3×2です |
-| 伐採と葉の処理 | 巨大トウヒのような2×2の幹は、縦幹の途中からでも選べます。下を1～3ブロック切った木も、残りの幹と樹冠が条件を満たせば伐採できます。斜めの枝や支えを失う自然の葉も一緒に倒します。大きな木ほどゆっくり倒れ、シルクタッチ付きの斧なら葉もブロックとして採取します |
+| 伐採と葉の処理 | 巨大トウヒのような2×2の幹は、縦幹の途中からでも選べます。下を1～3ブロック切った木も、残りの幹と樹冠が条件を満たせば伐採できます。曲がった幹や横枝からも根元を探し、支えを失う自然の葉も一緒に倒します。大きな木ほどゆっくり倒れ、シルクタッチ付きの斧なら葉もブロックとして採取します |
 | 耐久保護と自動交換 | 一括作業では残り耐久が1以下の道具を使いません。自動交換を有効にすると、同じアイテムIDで幸運・シルクタッチの有無が一致する予備に持ち替えます |
 | 広域回収 | 初期半径は4ブロックです。回収待ち時間、所有権、所持品の空きを確認してアイテムを拾います |
 
