@@ -109,10 +109,67 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
                 }
             });
         }
-        if (step>60 && drawn) {
+        if (step>=61 && drawn) {
+            world(mc);
+            return;
+        }
+        step++;
+    }
+
+    private static int phase,wait;
+    private static net.minecraft.client.gui.components.Button button(Screen screen,String label) {
+        for (var child : screen.children())
+            if(child instanceof net.minecraft.client.gui.components.Button b && b.visible && b.active
+                    && b.getMessage().getString().equals(label)) return b;
+        return null;
+    }
+    private static void world(Minecraft mc) {
+        if(++wait>2000) throw new AssertionError("world smoke phase "+phase+" screen "+mc.screen);
+        if(phase==0) {
+            phase++;
+            mc.options.renderDistance().set(3);
+            mc.options.simulationDistance().set(5);
+            var settings=new net.minecraft.world.level.LevelSettings("Insight CI",
+                    net.minecraft.world.level.GameType.SURVIVAL,false,net.minecraft.world.Difficulty.PEACEFUL,
+                    true,new net.minecraft.world.level.GameRules(),net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("insight-ci-"+java.util.UUID.randomUUID(),settings,
+                    new net.minecraft.world.level.levelgen.WorldOptions(42L,false,false),
+                    net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions,new TitleScreen());
+            return;
+        }
+        if(mc.player==null || mc.level==null || mc.player.tickCount<20) return;
+        if(phase==1) {
+            if(mc.screen!=null) return;
+            var browser=new RecipeBrowser();
+            browser.search("=minecraft:paper");
+            mc.setScreen(browser);
+            phase++;
+            return;
+        }
+        if(phase==2) {
+            var star=button(mc.screen,"☆");
+            if(star==null) return;
+            star.onPress();
+            if(PrincipiaClient.stars.get().isEmpty()) throw new AssertionError("favorite missing");
+            mc.screen.onClose();
+            if(!PrincipiaClient.history.get().contains("=minecraft:paper")) throw new AssertionError("history");
+            mc.setScreen(new InsightSettings(new RecipeBrowser()));
+            phase++;
+            return;
+        }
+        var name=Component.translatable("insight.ore").getString();
+        if(phase==3) {
+            var ore=button(mc.screen,name+" OFF");
+            if(ore==null) return;
+            ore.onPress();
+            phase++;
+            return;
+        }
+        if(phase==4 && button(mc.screen,name+" ON")!=null) {
+            phase++;
+            com.mojang.logging.LogUtils.getLogger().info("INSIGHT_WORLD_OK");
             com.mojang.logging.LogUtils.getLogger().info("INSIGHT_CLIENT_OK");
             mc.stop();
         }
-        step++;
     }
 }

@@ -37,6 +37,7 @@ jobs:
           set -o pipefail
           timeout 300 xvfb-run -a ./gradlew -p fabric -PinsightTests runClient | tee client.log
           grep -F INSIGHT_CLIENT_OK client.log
+          grep -F INSIGHT_WORLD_OK client.log
       - uses: actions/upload-artifact@v4
         with:
           name: insight-fabric
