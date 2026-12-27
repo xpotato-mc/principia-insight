@@ -1,6 +1,6 @@
 # Principia: Insight
 
-[![Release 0.1.4-beta.1](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.1)
+[![Release 0.1.4-beta.2](docs/badges/beta.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.2)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![NeoForge 21.1.268](docs/badges/neoforge.svg)](gradle.properties)
 [![Java 21](docs/badges/java.svg)](build.gradle)
@@ -9,7 +9,7 @@
 
 Minecraft Java Edition 向けのユーティリティMODです。プレイ中に動きが重くなったら、画面の隅でFPSとサーバーの処理時間を見比べられます。レシピの検索、キーの競合確認、所持品の整理、一括採掘も1本のJARにまとめています。
 
-**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.1/principia-insight-neoforge-1.21.1-0.1.4-beta.1.jar)**　[0.1.4-beta.1 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.1)
+**[ベータ版のJARをダウンロード](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4-beta.2/principia-insight-neoforge-1.21.1-0.1.4-beta.2.jar)**　[0.1.4-beta.2 のリリースノート](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4-beta.2)
 
 ## 収納を探す・整理する
 

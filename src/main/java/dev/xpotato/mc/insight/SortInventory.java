@@ -62,7 +62,12 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
             Container box = m.getContainer();
             int size=box.getContainerSize();
             if (size==54 && box.getClass()==CompoundContainer.class) {
-                if (m.getRowCount()!=6) return false;
+                var pair=(CompoundContainer)box;
+                if (m.getRowCount()!=6 || pair.contains(player.getInventory())
+                        || pair.contains(player.getEnderChestInventory())) return false;
+                // A mod may wrap the same backing container twice. Applying two independently
+                // planned writes to one slot can destroy items.
+                if (!distinctHalves(pair)) return false;
             } else if (size!=27 || (box.getClass()!=ChestBlockEntity.class && box.getClass()!=BarrelBlockEntity.class && box!=player.getEnderChestInventory())) return false;
             if (m.getRowCount()*9!=size || m.slots.size()!=size+36 || operation>2*(size+27)) return false;
             for (int i=0;i<size;i++) {
@@ -76,6 +81,14 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                 if (slot.container!=player.getInventory() || slot.getContainerSlot()!=9+i) return false;
             }
             return transfer(player,m,size);
+        }
+
+        private static boolean distinctHalves(CompoundContainer pair) {
+            for(int i=0;i<27;i++) {
+                var stack=pair.getItem(i);
+                if (!stack.isEmpty() && stack==pair.getItem(i+27)) return false;
+            }
+            return true;
         }
 
         // Plan all changes before writing. The last nine menu slots (hotbar) are never included.
@@ -113,7 +126,7 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                             matched=true;
                         } else if (!target.isEmpty()) continue;
                         var slot=menu.getSlot(j);
-                        if (!slot.mayPlace(source)) continue;
+                        if (!slot.mayPlace(source) || !slot.container.canPlaceItem(slot.getContainerSlot(),source)) continue;
                         int capacity=Math.min(source.getMaxStackSize(),slot.getMaxStackSize(source))-target.getCount();
                         if (capacity<=0) continue;
                         int moved=Math.min(left,capacity);
@@ -160,7 +173,8 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
             var slot=menu.getSlot(i);
             var next=arranged[i];
             if (next.isEmpty()) continue;
-            if (!slot.mayPlace(next) || next.getCount()>slot.getMaxStackSize(next)) return false;
+            if (!slot.mayPlace(next) || !inv.canPlaceItem(i,next)
+                    || next.getCount()>slot.getMaxStackSize(next)) return false;
         }
         boolean changed = false;
         for (int i=0; i<size; i++) {

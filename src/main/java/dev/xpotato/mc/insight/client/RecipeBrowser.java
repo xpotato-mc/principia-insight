@@ -266,7 +266,7 @@ final class RecipeBrowser extends Screen {
                 || (!catalog && !ItemStack.isSameItemSameComponents(held, minecraft.player.getMainHandItem()))) reset();
         if (catalog) {
             take.visible=recipes.visible && creative();
-            take.active=restoring==null && minecraft.player.containerMenu==minecraft.player.inventoryMenu;
+            locate.active=take.active=restoring==null && minecraft.player.containerMenu==minecraft.player.inventoryMenu;
         }
         if (delay > 0) { delay--; return; }
         if (restoring!=null) {

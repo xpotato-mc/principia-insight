@@ -2,6 +2,9 @@ package dev.xpotato.mc.insight.client;
 
 import dev.xpotato.mc.insight.Performance;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -23,6 +26,15 @@ public final class ClientSmoke {
             if (!RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.CRAFTING).is(net.minecraft.world.item.Items.CRAFTING_TABLE)
                     || !RecipeBrowser.station(net.minecraft.world.item.crafting.RecipeType.SMELTING).is(net.minecraft.world.item.Items.FURNACE))
                 throw new AssertionError("stations");
+            var a=new BlockPos(15,64,0);
+            var b=a.east();
+            var pair=new StorageMemory.Place(Level.OVERWORLD,a,b,Blocks.CHEST);
+            var single=new StorageMemory.Place(Level.OVERWORLD,b,b,Blocks.CHEST);
+            if(pair.slots()!=54 || single.slots()!=27 || pair.bounds().getXsize()!=2
+                    || !pair.overlaps(single) || !single.overlaps(pair)
+                    || pair.overlaps(new StorageMemory.Place(Level.NETHER,a,b,Blocks.CHEST))
+                    || pair.overlaps(new StorageMemory.Place(Level.OVERWORLD,b.east(),b.east(),Blocks.BARREL)))
+                throw new AssertionError("double chest footprint and dimension isolation");
             mc.setScreen(new InsightSettings(mc.screen));
         }
         if (step==10) {

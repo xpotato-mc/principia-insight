@@ -127,6 +127,26 @@ public final class InsightGameTests {
         h.assertTrue(new SortInventory.Chest(12,enderMenu.getStateId(),rows).apply(sorter)
                 && ender.getItem(0).getCount()==2 && ender.getItem(25).isEmpty(),"own ender chest");
         enderMenu.removed(sorter);
+        var half=new net.minecraft.world.SimpleContainer(27);
+        half.setItem(26,new ItemStack(Items.STONE,5));
+        var alias=net.minecraft.world.inventory.ChestMenu.sixRows(13,bag,
+                new net.minecraft.world.CompoundContainer(half,half));
+        sorter.containerMenu=alias;
+        h.assertTrue(!new SortInventory.Chest(13,alias.getStateId()).apply(sorter)
+                && !new SortInventory.Chest(13,alias.getStateId(),rows,0,-1).apply(sorter)
+                && half.getItem(26).getCount()==5 && half.getItem(0).isEmpty(),"reject aliased double chest");
+        alias.removed(sorter);
+        var restricted=new net.minecraft.world.SimpleContainer(27) {
+            @Override public boolean canPlaceItem(int i,ItemStack stack) { return false; }
+        };
+        var separate=net.minecraft.world.inventory.ChestMenu.sixRows(14,bag,
+                new net.minecraft.world.CompoundContainer(restricted,half));
+        sorter.containerMenu=separate;
+        h.assertTrue(!new SortInventory.Chest(14,separate.getStateId()).apply(sorter)
+                && restricted.isEmpty() && half.getItem(26).getCount()==5,"respect container placement rule");
+        h.assertTrue(new SortInventory.Chest(14,separate.getStateId(),rows,0,SortInventory.Chest.move(54,true)).apply(sorter)
+                && restricted.isEmpty() && half.getItem(0).is(Items.APPLE),"skip restricted half during transfer");
+        separate.removed(sorter);
         sorter.containerMenu=sorter.inventoryMenu;
         chest.clearContent();
         level.removeBlock(pos,false);
