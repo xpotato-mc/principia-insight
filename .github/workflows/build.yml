@@ -18,6 +18,9 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon build
+      - name: Validate distribution JARs
+        run: |
+          python3 tools/check_jar.py --loader neoforge build/libs/*.jar
       - name: Check bundled classes and metadata
         run: |
           jar tf build/libs/principia-insight-*.jar > insight.txt

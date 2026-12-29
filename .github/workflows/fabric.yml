@@ -14,6 +14,9 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew -p fabric --no-daemon build
+      - name: Validate distribution JARs
+        run: |
+          python3 tools/check_jar.py --loader fabric fabric/build/libs/*.jar
       - run: |
           jar tf fabric/build/libs/*.jar > files.txt
           for f in LICENSE fabric.mod.json insight.accesswidener insight.mixins.json assets/principia_insight/lang/{ja_jp,en_us}.json dev/xpotato/mc/insight/{Insight,ServerPlatform,SortInventory,client/PrincipiaClient,client/RecipeBrowser,client/Selection,client/KeyAtlas,client/InventoryActions,client/InsightSettings,client/TargetHud,client/StorageMemory,search/PageScan}.class; do grep -Fx "$f" files.txt; done
