@@ -182,6 +182,24 @@ final class UtilityChecks {
                 && half.getItem(0).is(Items.APPLE) && half.getItem(26).getCount()==5
                 && secondChest.isEmpty(),"only sort backpack with large chest open");
         full.removed(sorter);
+
+        var cart=net.minecraft.world.entity.EntityType.CHEST_MINECART.create(level);
+        cart.setPos(sorter.getX(),sorter.getY(),sorter.getZ());
+        cart.setItem(26,new ItemStack(Items.STONE,2));
+        var cartMenu=net.minecraft.world.inventory.ChestMenu.threeRows(16,bag,cart);
+        sorter.containerMenu=cartMenu;
+        h.assertTrue(new SortInventory.Chest(16,cartMenu.getStateId(),rows).apply(sorter)
+                && cart.getItem(0).getCount()==2 && cart.getItem(26).isEmpty(),"chest minecart sort");
+        bag.clearContent();
+        bag.setItem(35,new ItemStack(Items.APPLE,4));
+        h.assertTrue(new SortInventory.Chest(16,cartMenu.getStateId(),rows,0,SortInventory.Chest.BACKPACK)
+                .apply(sorter) && bag.getItem(9).getCount()==4 && bag.getItem(35).isEmpty()
+                && cart.getItem(0).getCount()==2,"backpack sort with chest minecart");
+        cart.setPos(sorter.getX()+32,sorter.getY(),sorter.getZ());
+        cart.setItem(26,new ItemStack(Items.STONE,1));
+        h.assertTrue(!new SortInventory.Chest(16,cartMenu.getStateId(),rows).apply(sorter)
+                && cart.getItem(26).getCount()==1,"distant chest minecart");
+        cartMenu.removed(sorter);
         level.removeBlock(pos.east(),false);
         sorter.containerMenu=sorter.inventoryMenu;
         chest.clearContent();

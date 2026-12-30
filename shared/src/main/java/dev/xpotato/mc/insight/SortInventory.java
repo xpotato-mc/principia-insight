@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.CompoundContainer;
@@ -71,7 +72,8 @@ public record SortInventory(SortOrder order,int locks) implements CustomPacketPa
                 // A mod may wrap the same backing container twice. Applying two independently
                 // planned writes to one slot can destroy items.
                 if (!distinctHalves(pair)) return false;
-            } else if (size!=27 || (!vanillaChest(box) && box.getClass()!=BarrelBlockEntity.class && box!=player.getEnderChestInventory())) return false;
+            } else if (size!=27 || (!vanillaChest(box) && box.getClass()!=BarrelBlockEntity.class
+                    && box.getClass()!=MinecartChest.class && box!=player.getEnderChestInventory())) return false;
             if (m.getRowCount()*9!=size || m.slots.size()!=size+36 || operation>2*(size+27)) return false;
             for (int i=0;i<size;i++) {
                 var slot=m.getSlot(i);
