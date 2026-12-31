@@ -76,6 +76,13 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         var mods = net.fabricmc.loader.api.FabricLoader.getInstance();
         boolean clear = !mods.isModLoaded("jade") && !mods.isModLoaded("wthit") && !mods.isModLoaded("theoneprobe");
         PerformanceHud.configure(ClientPlatform.mode(config));
+        FieldTools.xyz=ClientPlatform.toggle(config.define("coordinates",false));
+        FieldTools.biome=ClientPlatform.toggle(config.define("biome",false));
+        FieldTools.dark=ClientPlatform.toggle(config.define("darkFloors",false));
+        FieldTools.bridge=ClientPlatform.toggle(config.define("bridgeAssist",false));
+        FieldTools.guide=new ClientPlatform.Mode(config.defineInRange("buildGuide",1,0,2));
+        for (int i=0;i<HudLayout.positions.length;i++)
+            HudLayout.positions[i]=new ClientPlatform.Mode(config.defineInRange(HudLayout.names[i],-1,-1,10000));
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
@@ -102,6 +109,10 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         sort = new KeyMapping("key.principia_insight.sort",
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.principia");
         KeyBindingHelper.registerKeyBinding(sort);
+            FieldTools.measureKey = new KeyMapping("key.principia_insight.measure", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
+            KeyBindingHelper.registerKeyBinding(FieldTools.measureKey);
+            FieldTools.bridgeKey = new KeyMapping("key.principia_insight.bridge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
+            KeyBindingHelper.registerKeyBinding(FieldTools.bridgeKey);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
 
@@ -167,6 +178,7 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         if (guide == null) return;
         Felling.input(mc);
         Selection.tick(mc);
+        FieldTools.tick(mc);
         while (guide.consumeClick()) {
             if (mc.screen != null || mc.player == null) continue;
             for (var provider : targets) {
@@ -180,6 +192,7 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
 
     private static void render(GuiGraphics g) {
         PerformanceHud.draw(g);
+        FieldTools.hud(g);
         Selection.hud(g);
         TargetHud.draw(g);
     }

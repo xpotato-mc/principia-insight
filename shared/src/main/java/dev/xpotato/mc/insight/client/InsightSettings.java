@@ -110,8 +110,8 @@ final class InsightSettings extends Screen {
 
     @Override protected void init() {
         var recent=PrincipiaClient.history.get();
-        int total=history?recent.size():12;
-        visibleRows=Math.clamp((height-72)/22,1,history?14:12);
+        int total=history?recent.size():18;
+        visibleRows=Math.clamp((height-72)/22,1,history?14:18);
         top=(height-22*visibleRows-62)/2;
         limit=Math.max(0,total-visibleRows);
         start=Math.min(start,limit);
@@ -156,8 +156,27 @@ final class InsightSettings extends Screen {
             } else if (connected && waiting==0) {
                 button(-54,5,108,text("retry"),()->{request(); rebuildWidgets();});
             }
+            button(4,3,132,text("layout"),()->minecraft.setScreen(new HudLayout(this)));
+            field(-136,13,"xyz",FieldTools.xyz);
+            field(4,13,"biome",FieldTools.biome);
+            field(-136,14,"dark",FieldTools.dark);
+            field(4,14,"bridge",FieldTools.bridge);
+            button(-136,15,272,text("guide"+FieldTools.guide.get()),()->{
+                FieldTools.guide.set((FieldTools.guide.get()+1)%3);
+                FieldTools.guide.save();
+                rebuildWidgets();
+            });
             button(-136,11,272,text("keys.menu"),()->minecraft.setScreen(new KeyAtlas(this)));
         }
+    }
+
+    private void field(int x,int row,String key,ClientPlatform.Toggle setting) {
+        boolean on=setting.get();
+        button(x,row,132,colored(text(key).copy().append(on?" ON":" OFF"),on),()->{
+            setting.set(!on);
+            setting.save();
+            rebuildWidgets();
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(text(key+"_help")));
     }
 
     private void heading(GuiGraphics g,int row,Component label) {
@@ -186,5 +205,8 @@ final class InsightSettings extends Screen {
                 PrincipiaClient.chain.getTranslatedKeyMessage()));
         else if (waiting>0) heading(g,5,text("waiting"));
         heading(g,10,text("controls"));
+        heading(g,12,text("field"));
+        heading(g,16,Component.translatable("insight.measure_hint",FieldTools.measureKey.getTranslatedKeyMessage()));
+        heading(g,17,Component.translatable("insight.bridge_hint",FieldTools.bridgeKey.getTranslatedKeyMessage()));
     }
 }

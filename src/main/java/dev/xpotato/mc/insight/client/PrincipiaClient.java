@@ -58,6 +58,13 @@ public final class PrincipiaClient {
         var mods = ModList.get();
         boolean clear = !mods.isLoaded("jade") && !mods.isLoaded("wthit") && !mods.isLoaded("theoneprobe");
         PerformanceHud.configure(ClientPlatform.mode(config));
+        FieldTools.xyz=ClientPlatform.toggle(config.define("coordinates",false));
+        FieldTools.biome=ClientPlatform.toggle(config.define("biome",false));
+        FieldTools.dark=ClientPlatform.toggle(config.define("darkFloors",false));
+        FieldTools.bridge=ClientPlatform.toggle(config.define("bridgeAssist",false));
+        FieldTools.guide=new ClientPlatform.Mode(config.defineInRange("buildGuide",1,0,2));
+        for (int i=0;i<HudLayout.positions.length;i++)
+            HudLayout.positions[i]=new ClientPlatform.Mode(config.defineInRange(HudLayout.names[i],-1,-1,10000));
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
         dev.xpotato.mc.insight.Inspection.Flags.receive=InsightSettings::accept;
         throughBlocks = config.define("showOccludedPreview",true);
@@ -83,6 +90,10 @@ public final class PrincipiaClient {
             sort = new KeyMapping("key.principia_insight.sort", KeyConflictContext.GUI,
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.principia");
             e.register(sort);
+            FieldTools.measureKey = new KeyMapping("key.principia_insight.measure", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
+            e.register(FieldTools.measureKey);
+            FieldTools.bridgeKey = new KeyMapping("key.principia_insight.bridge", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
+            e.register(FieldTools.bridgeKey);
             if (PAPER) PaperBridge.connect(guide);
         });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
@@ -135,6 +146,7 @@ public final class PrincipiaClient {
         if (guide == null) return;
         Felling.input(mc);
         Selection.tick(mc);
+        FieldTools.tick(mc);
         while (guide.consumeClick()) {
             if (mc.screen != null || mc.player == null) continue;
             for (var provider : targets) {
@@ -148,6 +160,7 @@ public final class PrincipiaClient {
 
     private static void render(GuiGraphics g) {
         PerformanceHud.draw(g);
+        FieldTools.hud(g);
         Selection.hud(g);
         TargetHud.draw(g);
     }

@@ -20,7 +20,9 @@ public final class PerformanceHud {
     }
 
     static Component label() { return Component.translatable("insight.perf."+MODES[mode.get()]); }
+    static int style() { return mode.get(); }
     static void cycle() {
+        HudLayout.resetPerf();
         mode.set((mode.get()+1)%MODES.length);
         mode.save();
     }
@@ -62,7 +64,11 @@ public final class PerformanceHud {
     }
 
     public static int effectOffset(int width) {
-        return mode==null ? 0 : effectOffset(width,mode.get(),visible(Minecraft.getInstance()));
+        var mc=Minecraft.getInstance();
+        if (mode==null || !visible(mc) || mode.get()==0) return 0;
+        if (HudLayout.positions[0].get()<0) return effectOffset(width,mode.get(),true);
+        var rect=HudLayout.perf(width,mc.getWindow().getGuiScaledHeight(),mode.get());
+        return rect.x()+rect.w()>width-104 && rect.y()<56 ? rect.y()+rect.h()+4 : 0;
     }
 
     static void panel(GuiGraphics g,int style,int measuredFps,long now) {
@@ -71,8 +77,8 @@ public final class PerformanceHud {
             fps=measuredFps;
             frames=Integer.toString(fps);
         }
-        int x=style==2 ? g.guiWidth()-85 : 5;
-        int y=panelY(g.guiWidth());
+        var rect=HudLayout.perf(g.guiWidth(),g.guiHeight(),style);
+        int x=rect.x(),y=rect.y();
         boolean fresh=fresh(now);
         g.fill(x,y,x+80,y+(style==3 ? 15 : HEIGHT),0xcf101923);
         row(g,x,y,"FPS",frames,fps>=60 ? OK : fps>=30 ? FAIR : LOW);
