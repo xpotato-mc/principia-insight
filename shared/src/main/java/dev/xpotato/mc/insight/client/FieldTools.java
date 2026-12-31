@@ -70,7 +70,7 @@ final class FieldTools {
         return edge>=.25 && edge<=.8 && Math.abs(lateral)<.43 && pitch>=45 && pitch<=85 && dot>.94;
     }
 
-    private static BlockHitResult bridgeTarget(Minecraft mc) {
+    static BlockHitResult bridgeTarget(Minecraft mc) {
         var p=mc.player;
         var level=mc.level;
         var stack=p.getMainHandItem();

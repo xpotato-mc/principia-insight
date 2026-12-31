@@ -197,8 +197,14 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
                     || !mc.level.getBlockState(platform).is(Blocks.STONE)) return;
             player.setYRot(0);
             player.setXRot(60);
+            player.input.shiftKeyDown=true;
             player.setShiftKeyDown(true);
             mc.hitResult=player.pick(player.blockInteractionRange(),1,false);
+            if (FieldTools.bridgeTarget(mc)==null) throw new AssertionError("bridge target: shift="+player.isShiftKeyDown()
+                    +" hit="+mc.hitResult.getType()+" view="+player.getLookAngle()+" facing="+player.getDirection()
+                    +" stack="+player.getMainHandItem()+" block="+Blocks.COBBLESTONE.getClass()
+                    +" collision="+mc.level.noCollision(player,new net.minecraft.world.phys.AABB(platform.south()))
+                    +" build="+player.mayBuild()+" range="+player.blockInteractionRange());
             FieldTools.bridgeInput(mc,true);
             if (!mc.level.getBlockState(platform.south()).is(Blocks.COBBLESTONE))
                 throw new AssertionError("bridge prediction "+mc.hitResult+" "+player.position());
