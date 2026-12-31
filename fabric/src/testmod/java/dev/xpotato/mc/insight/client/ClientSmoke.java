@@ -240,6 +240,21 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
                 return;
             }
             com.mojang.logging.LogUtils.getLogger().info("INSIGHT_BRIDGE_OK");
+            var foot=platform.above();
+            var zombie=net.minecraft.world.entity.EntityType.ZOMBIE;
+            var spider=net.minecraft.world.entity.EntityType.SPIDER;
+            var enderman=net.minecraft.world.entity.EntityType.ENDERMAN;
+            if (SpawnFloors.check(mc.level,foot,zombie)==null || SpawnFloors.check(mc.level,foot,spider)==null
+                    || SpawnFloors.check(mc.level,foot,enderman)==null) throw new AssertionError("open floor");
+            mc.level.setBlock(foot.east(),Blocks.STONE.defaultBlockState(),2);
+            if (SpawnFloors.check(mc.level,foot,spider)!=null || SpawnFloors.check(mc.level,foot,zombie)==null)
+                throw new AssertionError("spider clearance");
+            mc.level.setBlock(foot.east(),Blocks.AIR.defaultBlockState(),2);
+            mc.level.setBlock(foot.above(2),Blocks.STONE.defaultBlockState(),2);
+            if (SpawnFloors.check(mc.level,foot,enderman)!=null || SpawnFloors.check(mc.level,foot,zombie)==null)
+                throw new AssertionError("enderman clearance");
+            mc.level.setBlock(foot.above(2),Blocks.AIR.defaultBlockState(),2);
+            com.mojang.logging.LogUtils.getLogger().info("INSIGHT_SPAWN_CLEARANCE_OK");
             phase=1;
             var browser=new RecipeBrowser();
             browser.search("=minecraft:paper");
