@@ -49,6 +49,20 @@ final class PerformanceHud {
 
     static boolean fresh(long now) { return available && now-received<5_000_000_000L; }
 
+    static int panelY(int width,int style,boolean demo,
+                      Iterable<net.minecraft.world.effect.MobEffectInstance> effects) {
+        int base=width<390 ? 70 : 6;
+        if (style!=2) return base;
+        // Vanilla uses two 24px rows starting at y=1 and y=27, shifted down in demo mode.
+        int bottom=0;
+        for (var effect:effects) {
+            if (!effect.showIcon()) continue;
+            if (!effect.getEffect().value().isBeneficial()) { bottom=51; break; }
+            bottom=25;
+        }
+        return bottom==0 ? base : Math.max(base,bottom+6+(demo?15:0));
+    }
+
     static void panel(GuiGraphics g,int style,int measuredFps,long now) {
         if (style==0) return;
         if (fps!=measuredFps) {
@@ -56,7 +70,9 @@ final class PerformanceHud {
             frames=Integer.toString(fps);
         }
         int x=style==2 ? g.guiWidth()-85 : 5;
-        int y=g.guiWidth()<390 ? 70 : 6;
+        var mc=Minecraft.getInstance();
+        int y=panelY(g.guiWidth(),style,mc.isDemo(),
+                mc.player==null ? java.util.List.of() : mc.player.getActiveEffects());
         boolean fresh=fresh(now);
         g.fill(x,y,x+80,y+(style==3 ? 15 : 39),0xcf101923);
         row(g,x,y,"FPS",frames,fps>=60 ? OK : fps>=30 ? FAIR : LOW);
