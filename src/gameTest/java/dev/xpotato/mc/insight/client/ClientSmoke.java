@@ -80,6 +80,22 @@ public final class ClientSmoke {
                     || !labels.contains(Component.translatable("insight.swap").getString()+" "
                     +Component.translatable("insight.locked").getString())) throw new AssertionError("world flags");
         }
+        if (step==13) {
+            if (!FieldTools.aligned(.4,.1,60,1) || FieldTools.aligned(.1,0,60,1)
+                    || FieldTools.aligned(.3,.5,60,1) || FieldTools.aligned(.4,0,30,1)
+                    || FieldTools.aligned(.4,0,60,.7)) throw new AssertionError("bridge aim");
+            if (!FieldTools.dimensions(BlockPos.ZERO,new BlockPos(-3,0,4)).equals("4 × 1 × 5  |  5.0 m"))
+                throw new AssertionError("measurement");
+            for (int width:new int[]{320,389,390,480}) {
+                var panel=HudLayout.perf(width,240,1);
+                if (HudLayout.info(width,240,140,54,1).intersects(panel)) throw new AssertionError("HUD overlap");
+            }
+            mc.setScreen(new HudLayout(mc.screen));
+        }
+        if (step==18) {
+            if (!(mc.screen instanceof HudLayout)) throw new AssertionError("HUD editor");
+            mc.screen.onClose();
+        }
         if (step==20) {
             if (!(mc.screen instanceof InsightSettings)) throw new AssertionError("settings");
             var before=PerformanceHud.label().getString();

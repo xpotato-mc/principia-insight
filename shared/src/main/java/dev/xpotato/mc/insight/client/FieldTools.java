@@ -48,6 +48,11 @@ final class FieldTools {
         if (!dark.get()) floors.clear();
         else if (p.tickCount%10==0) scan(mc,p.blockPosition());
         if (!bridge.get() || mc.options.hideGui || mc.gameMode==null) return;
+        bridgeInput(mc,place);
+    }
+
+    static void bridgeInput(Minecraft mc,boolean place) {
+        var p=mc.player;
         candidate=bridgeTarget(mc);
         if (place && candidate!=null && p.tickCount>=nextUse && !mc.options.keyUse.isDown()) {
             nextUse=p.tickCount+4;
@@ -62,7 +67,7 @@ final class FieldTools {
     }
 
     static boolean aligned(double edge,double lateral,float pitch,double dot) {
-        return edge>=.25 && edge<=.5 && Math.abs(lateral)<.43 && pitch>=45 && pitch<=85 && dot>.94;
+        return edge>=.25 && edge<=.8 && Math.abs(lateral)<.43 && pitch>=45 && pitch<=85 && dot>.94;
     }
 
     private static BlockHitResult bridgeTarget(Minecraft mc) {
@@ -75,6 +80,7 @@ final class FieldTools {
                 || mc.hitResult==null || mc.hitResult.getType()!=HitResult.Type.MISS) return null;
         var dir=p.getDirection();
         var base=BlockPos.containing(p.getX(),p.getY()-.01,p.getZ());
+        if (level.isEmptyBlock(base)) base=base.relative(dir.getOpposite());
         var out=base.relative(dir);
         var normal=Vec3.atLowerCornerOf(dir.getNormal());
         var delta=p.position().subtract(Vec3.atCenterOf(base));
@@ -115,6 +121,7 @@ final class FieldTools {
     static void hud(GuiGraphics g) {
         var mc=Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.screen!=null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!xyz.get() && !biome.get() && !dark.get() && first==null) return;
         var pos=mc.player.blockPosition();
         var lines=new ArrayList<String>(4);
         if (!mc.showOnlyReducedInfo()) {

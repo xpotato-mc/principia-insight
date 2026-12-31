@@ -78,6 +78,22 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
                     || !labels.contains(Component.translatable("insight.swap").getString()+" "
                     +Component.translatable("insight.locked").getString())) throw new AssertionError("world flags");
         }
+        if (step==13) {
+            if (!FieldTools.aligned(.4,.1,60,1) || FieldTools.aligned(.1,0,60,1)
+                    || FieldTools.aligned(.3,.5,60,1) || FieldTools.aligned(.4,0,30,1)
+                    || FieldTools.aligned(.4,0,60,.7)) throw new AssertionError("bridge aim");
+            if (!FieldTools.dimensions(BlockPos.ZERO,new BlockPos(-3,0,4)).equals("4 × 1 × 5  |  5.0 m"))
+                throw new AssertionError("measurement");
+            for (int width:new int[]{320,389,390,480}) {
+                var panel=HudLayout.perf(width,240,1);
+                if (HudLayout.info(width,240,140,54,1).intersects(panel)) throw new AssertionError("HUD overlap");
+            }
+            mc.setScreen(new HudLayout(mc.screen));
+        }
+        if (step==18) {
+            if (!(mc.screen instanceof HudLayout)) throw new AssertionError("HUD editor");
+            mc.screen.onClose();
+        }
         if (step==20) {
             if (!(mc.screen instanceof InsightSettings)) throw new AssertionError("settings");
             var before=PerformanceHud.label().getString();
@@ -135,6 +151,8 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
     }
 
     private static int phase,wait;
+    private static BlockPos platform;
+    private static volatile boolean placed;
     private static net.minecraft.client.gui.components.Button button(Screen screen,String label) {
         for (var child : screen.children())
             if(child instanceof net.minecraft.client.gui.components.Button b && b.visible && b.active
@@ -158,6 +176,49 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
         if(mc.player==null || mc.level==null || mc.player.tickCount<20) return;
         if(phase==1) {
             if(mc.screen!=null) return;
+            platform=mc.player.blockPosition().atY(250);
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            server.execute(()->{
+                var p=server.getPlayerList().getPlayer(id);
+                server.overworld().setBlockAndUpdate(platform,Blocks.STONE.defaultBlockState());
+                p.teleportTo(platform.getX()+.5,251,platform.getZ()+.9);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(Blocks.COBBLESTONE,3));
+            });
+            FieldTools.xyz.set(true);
+            FieldTools.biome.set(true);
+            FieldTools.dark.set(true);
+            phase=10;
+            return;
+        }
+        if(phase==10) {
+            var player=mc.player;
+            if (!player.onGround() || player.getY()!=251 || player.getMainHandItem().getCount()!=3
+                    || !mc.level.getBlockState(platform).is(Blocks.STONE)) return;
+            player.setYRot(0);
+            player.setXRot(60);
+            player.setShiftKeyDown(true);
+            mc.hitResult=player.pick(player.blockInteractionRange(),1,false);
+            FieldTools.bridgeInput(mc,true);
+            if (!mc.level.getBlockState(platform.south()).is(Blocks.COBBLESTONE))
+                throw new AssertionError("bridge prediction "+mc.hitResult+" "+player.position());
+            phase=11;
+            return;
+        }
+        if(phase==11) {
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            if (!placed) {
+                server.execute(()->{
+                    var p=server.getPlayerList().getPlayer(id);
+                    placed=server.overworld().getBlockState(platform.south()).is(Blocks.COBBLESTONE)
+                            && server.overworld().isEmptyBlock(platform.south(2))
+                            && p.getMainHandItem().getCount()==2;
+                });
+                return;
+            }
+            com.mojang.logging.LogUtils.getLogger().info("INSIGHT_BRIDGE_OK");
+            phase=1;
             var browser=new RecipeBrowser();
             browser.search("=minecraft:paper");
             mc.setScreen(browser);
