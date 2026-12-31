@@ -56,55 +56,96 @@ final class InsightSettings extends Screen {
     @Override public boolean isPauseScreen() { return !(parent instanceof RecipeBrowser); }
     @Override public void onClose() { minecraft.setScreen(parent); }
 
-    private Button button(int x, int y, int w, Component label, Runnable action) {
-        return addRenderableWidget(Button.builder(label, b -> action.run()).bounds(width/2+x,height/2+y,w,history ? 18 : 14).build());
+    private int visibleRows,top,limit;
+    private int y(int row) { return top+28+22*(row-start); }
+    private boolean shown(int row) { return row>=start && row<start+visibleRows; }
+
+    private Button fixed(int x,int y,int w,Component label,Runnable action) {
+        return addRenderableWidget(Button.builder(label,b->action.run()).bounds(width/2+x,y,w,20).build());
+    }
+
+    private Button button(int x,int row,int w,Component label,Runnable action) {
+        var b=fixed(x,y(row),w,label,action);
+        b.visible=shown(row);
+        return b;
+    }
+
+    private void scroll(int amount) {
+        int next=Math.clamp(start+amount,0,limit);
+        if (next!=start) { start=next; rebuildWidgets(); }
+    }
+
+    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy) {
+        if (dy==0 || limit==0) return super.mouseScrolled(mx,my,dx,dy);
+        scroll(dy<0?1:-1);
+        return true;
+    }
+
+    @Override public boolean keyPressed(int key,int scan,int modifiers) {
+        if (key==266 || key==267) { scroll(key==266?-visibleRows:visibleRows); return true; }
+        return super.keyPressed(key,scan,modifiers);
     }
 
     private static Component colored(Component label,boolean on) {
         return label.copy().withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
 
-    private void toggle(int x,int y,String key,ClientPlatform.Toggle setting) {
-        toggle(x,y,108,key,setting);
-    }
-
-    private void toggle(int x,int y,int size,String key,ClientPlatform.Toggle setting) {
+    private void toggle(int x,int row,String key,ClientPlatform.Toggle setting) {
         boolean on=setting.get();
-        button(x,y,size,colored(text(key+(on?".on":".off")),on),()->{
+        button(x,row,132,colored(text(key+(on?".on":".off")),on),()->{
             setting.set(!on);
             setting.save();
             rebuildWidgets();
         });
     }
 
+    private void remove(String entry) {
+        var recent=new java.util.ArrayList<String>(PrincipiaClient.history.get());
+        if (entry==null) recent.clear(); else recent.remove(entry);
+        PrincipiaClient.history.set(java.util.List.copyOf(recent));
+        PrincipiaClient.history.save();
+        if (parent instanceof RecipeBrowser browser) browser.forgetCurrent();
+        rebuildWidgets();
+    }
+
     @Override protected void init() {
+        var recent=PrincipiaClient.history.get();
+        int total=history?recent.size():12;
+        visibleRows=Math.clamp((height-72)/22,1,history?14:12);
+        top=(height-22*visibleRows-62)/2;
+        limit=Math.max(0,total-visibleRows);
+        start=Math.min(start,limit);
+        int footer=top+32+22*visibleRows;
+        fixed(-136,footer,30,Component.literal("▲"),()->scroll(-visibleRows)).active=start>0;
+        fixed(-103,footer,30,Component.literal("▼"),()->scroll(visibleRows)).active=start<limit;
+        fixed(56,footer,80,text("back"),this::onClose);
         if (history) {
-            var recent = PrincipiaClient.history.get();
-            for (int i = start; i < Math.min(start+5,recent.size()); i++) {
-                String value = recent.get(i);
-                button(-138,-56+20*(i-start),276,Component.literal(font.plainSubstrByWidth(value,260)),
-                        () -> { if (parent instanceof RecipeBrowser browser) browser.search(value); onClose(); });
+            for (int i=start;i<Math.min(start+visibleRows,total);i++) {
+                String value=recent.get(i);
+                boolean items=value.startsWith(RecipeBrowser.ITEMS_PREFIX);
+                String term=items?value.substring(RecipeBrowser.ITEMS_PREFIX.length()):value;
+                String label=text(items?"item_mode":"recipe_mode").getString()+"  /  "+term;
+                button(-136,i,244,Component.literal(font.plainSubstrByWidth(label,232)),()->{
+                    if (parent instanceof RecipeBrowser browser) browser.recall(value);
+                    onClose();
+                }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(term)));
+                button(112,i,24,Component.literal("×"),()->remove(value))
+                        .setTooltip(net.minecraft.client.gui.components.Tooltip.create(text("delete")));
             }
-            if (start > 0) button(-138,55,42,Component.literal("<"), () -> { start -= 5; rebuildWidgets(); });
-            if (start+5 < recent.size()) button(96,55,42,Component.literal(">"), () -> { start += 5; rebuildWidgets(); });
-            button(-92,55,80,text("clear"), () -> {
-                PrincipiaClient.history.set(java.util.List.of());
-                PrincipiaClient.history.save();
-                start = 0;
-                rebuildWidgets();
-            });
+            fixed(-62,footer,108,text("clear"),()->remove(null)).active=total>0;
         } else {
-            toggle(-110,-58,"block",ClientPlatform.toggle(PrincipiaClient.blockHud));
-            toggle(2,-58,"mob",ClientPlatform.toggle(PrincipiaClient.mobHud));
-            button(-110,-42,108,PerformanceHud.label(),()->{ PerformanceHud.cycle(); rebuildWidgets(); });
-            toggle(2,-42,"sort",ClientPlatform.toggle(PrincipiaClient.sorting));
+            toggle(-136,1,"block",ClientPlatform.toggle(PrincipiaClient.blockHud));
+            toggle(4,1,"mob",ClientPlatform.toggle(PrincipiaClient.mobHud));
+            button(-136,2,132,PerformanceHud.label(),()->{ PerformanceHud.cycle(); rebuildWidgets(); });
+            toggle(4,2,"sort",ClientPlatform.toggle(PrincipiaClient.sorting));
+            toggle(-136,3,"through",ClientPlatform.toggle(PrincipiaClient.throughBlocks));
             if (flags!=null) {
                 for (int i=0;i<Inspection.KEYS.size();i++) {
                     String key=Inspection.KEYS.get(i);
                     boolean on=(flags.active() & (1<<i))!=0;
                     boolean allowed=(flags.allowed() & (1<<i))!=0;
                     var label=text(key).copy().append(" ").append(allowed ? Component.literal(on?"ON":"OFF"):text("locked"));
-                    button(i%2==0?-110:2,-12+16*(i/2),108,colored(label,on),()->{
+                    button(i%2==0?-136:4,5+i/2,132,colored(label,on),()->{
                         if (minecraft.getConnection()==null) return;
                         flags=null;
                         waiting=80;
@@ -113,31 +154,37 @@ final class InsightSettings extends Screen {
                     }).active=allowed;
                 }
             } else if (connected && waiting==0) {
-                button(-54,3,108,text("retry"),()->{request(); rebuildWidgets();});
+                button(-54,5,108,text("retry"),()->{request(); rebuildWidgets();});
             }
-            toggle(-110,54,66,"through",ClientPlatform.toggle(PrincipiaClient.throughBlocks));
-            button(-42,54,54,text("keys.open"),()->minecraft.setScreen(new KeyAtlas(this)));
-            button(14,54,49,KeyAtlas.layoutName(),()->{ KeyAtlas.switchLayout(); rebuildWidgets(); });
-            button(65,54,45,text("back"),this::onClose);
-            return;
+            button(-136,11,272,text("keys.menu"),()->minecraft.setScreen(new KeyAtlas(this)));
         }
-        button(-7,55,98,text("back"),this::onClose);
+    }
+
+    private void heading(GuiGraphics g,int row,Component label) {
+        if (shown(row)) g.drawCenteredString(font,label,width/2,y(row)+6,0x80dbce);
     }
 
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float dt) {
-        int x=width/2,y=height/2;
+        int x=width/2;
+        TargetHud.frame(g,x-149,top,298,62+22*visibleRows);
+        g.drawCenteredString(font,title,x,top+10,0xffdc98);
+        if (limit>0) {
+            int span=visibleRows*22;
+            int thumb=span*visibleRows/(visibleRows+limit);
+            int pos=top+28+(span-thumb)*start/limit;
+            g.fill(x+140,top+28,x+143,top+28+span,0xff384555);
+            g.fill(x+140,pos,x+143,pos+thumb,0xff80dbce);
+        }
         if (history) {
-            TargetHud.frame(g,x-147,y-99,294,180);
-            g.drawCenteredString(font,title,x,y-91,0xffdc98);
-            if (PrincipiaClient.history.get().isEmpty()) g.drawCenteredString(font,text("empty"),x,y,0xffffff);
+            if (PrincipiaClient.history.get().isEmpty()) heading(g,0,text("empty"));
             return;
         }
-        TargetHud.frame(g,x-118,y-76,236,152);
-        g.drawCenteredString(font,Component.literal("Insight  /  ").append(title),x,y-71,0xffdc98);
-        g.drawCenteredString(font,text("world"),x,y-24,0x80dbce);
-        if (!connected) g.drawCenteredString(font,text("no_server"),x,y+5,0xd2dce3);
-        else if (flags!=null) g.drawCenteredString(font,Component.translatable("insight.preview_key",
-                PrincipiaClient.chain.getTranslatedKeyMessage()),x+56,y+39,0xb2dedb);
-        else if (waiting>0) g.drawCenteredString(font,text("waiting"),x,y+5,0xd2dce3);
+        heading(g,0,text("display"));
+        heading(g,4,text("world"));
+        if (!connected) heading(g,5,text("no_server"));
+        else if (flags!=null) heading(g,9,Component.translatable("insight.preview_key",
+                PrincipiaClient.chain.getTranslatedKeyMessage()));
+        else if (waiting>0) heading(g,5,text("waiting"));
+        heading(g,10,text("controls"));
     }
 }

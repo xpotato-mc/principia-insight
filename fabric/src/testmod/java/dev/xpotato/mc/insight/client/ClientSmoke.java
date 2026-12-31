@@ -60,6 +60,16 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
             mc.setScreen(new InsightSettings(mc.screen));
         }
         if (step==10) {
+            var stone=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
+            var slots=new java.util.ArrayList<>(java.util.Collections.nCopies(36,stone.copyWithCount(64)));
+            slots.set(4,stone.copyWithCount(61));
+            if (RecipeBrowser.planTake(slots,stone,64)!=null || slots.get(4).getCount()!=61)
+                throw new AssertionError("insufficient capacity");
+            slots.set(35,net.minecraft.world.item.ItemStack.EMPTY);
+            var plan=RecipeBrowser.planTake(slots,stone,64);
+            if (plan==null || plan[4]!=3 || plan[35]!=61) throw new AssertionError("creative split");
+            var apple=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE);
+            if (RecipeBrowser.planTake(slots,apple,1)[35]!=1) throw new AssertionError("full hotbar");
             InsightSettings.accept(new dev.xpotato.mc.insight.Inspection.Flags(31,1));
             var labels=mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
                     .map(b->((net.minecraft.client.gui.components.Button)b).getMessage().getString()).toList();

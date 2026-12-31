@@ -69,7 +69,7 @@ public final class PrincipiaClient {
         mobHud = config.define("showMobHud", clear);
         blockHud = config.define("showBlockHud", clear);
         stars = config.defineListAllowEmpty("favorites", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 256);
-        history = config.defineListAllowEmpty("history", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 128);
+        history = config.defineListAllowEmpty("history", List.<String>of(), () -> "", v -> v instanceof String s && s.length() <= 136);
         container.registerConfig(ModConfig.Type.CLIENT, config.build());
         IConfigScreenFactory settings = (mod, parent) -> new InsightSettings(parent);
         container.registerExtensionPoint(IConfigScreenFactory.class, settings);

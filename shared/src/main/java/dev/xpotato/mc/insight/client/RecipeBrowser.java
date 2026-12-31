@@ -45,9 +45,28 @@ final class RecipeBrowser extends Screen {
         trail.clear();
     }
 
+    static final String ITEMS_PREFIX="[items] ";
+    private String dismissed;
+    void recall(String entry) {
+        if (scan!=null) {
+            if (trail.size()==16) trail.removeLast();
+            trail.push(new State(query,catalog,reverse,pinned,scan.page(),selected,batches));
+        }
+        catalog=entry.startsWith(ITEMS_PREFIX);
+        query=catalog ? entry.substring(ITEMS_PREFIX.length()) : entry;
+        pinned=reverse=false;
+        batches=1;
+        scan=null;
+        dismissed=null;
+        remember();
+    }
+
+    void forgetCurrent() { dismissed=historyEntry(); }
+    private String historyEntry() { return (catalog ? ITEMS_PREFIX : "")+query.strip(); }
+
     private void remember() {
-        String value = query.strip();
-        if (value.isEmpty() || value.length() > 128) return;
+        String value = historyEntry();
+        if (query.isBlank() || query.length()>128 || value.equals(dismissed)) return;
         var recent = new ArrayList<String>(PrincipiaClient.history.get());
         if (!recent.isEmpty() && recent.get(0).equals(value)) return;
         recent.remove(value);
@@ -64,6 +83,7 @@ final class RecipeBrowser extends Screen {
     }
 
     private void follow(ItemStack stack) {
+        remember();
         if (trail.size()==16) trail.removeLast();
         trail.push(new State(query,catalog,reverse,pinned,scan.page(),selected,batches));
         catalog=reverse=pinned=false;
@@ -96,17 +116,35 @@ final class RecipeBrowser extends Screen {
                 || minecraft.player.containerMenu!=minecraft.player.inventoryMenu
                 || !minecraft.player.containerMenu.getCarried().isEmpty()) return;
         var inventory=minecraft.player.getInventory();
-        for (int slot=0;slot<9;slot++) {
-            if (!inventory.getItem(slot).isEmpty()) continue;
-            var item=icons[selected].copy();
-            if (item.isEmpty() || !item.getItem().isEnabled(minecraft.level.enabledFeatures())) return;
-            item.setCount(hasShiftDown()?item.getMaxStackSize():1);
-            inventory.setItem(slot,item);
-            minecraft.gameMode.handleCreativeModeItemAdd(item,36+slot);
-            take.setMessage(tr("added",slot+1));
-            return;
+        var item=icons[selected].copy();
+        if (item.isEmpty() || !item.getItem().isEnabled(minecraft.level.enabledFeatures())) return;
+        int count=hasShiftDown()?item.getMaxStackSize():1;
+        int[] additions=planTake(inventory.items,item,count);
+        if (additions==null) { take.setMessage(tr("full")); return; }
+        for (int slot=0;slot<36;slot++) {
+            if (additions[slot]==0) continue;
+            var updated=item.copyWithCount(inventory.getItem(slot).getCount()+additions[slot]);
+            inventory.setItem(slot,updated);
+            minecraft.gameMode.handleCreativeModeItemAdd(updated,slot<9 ? 36+slot : slot);
         }
-        take.setMessage(tr("full"));
+        take.setMessage(tr("added",count));
+        remember();
+    }
+
+    // Plan the full request before changing any stack. Leave armor and offhand alone.
+    static int[] planTake(List<ItemStack> slots,ItemStack item,int count) {
+        int[] additions=new int[36];
+        for (int pass=0;pass<2;pass++) {
+            for (int i=0;i<36;i++) {
+                var old=slots.get(i);
+                if (pass==0 ? old.isEmpty() || !ItemStack.isSameItemSameComponents(old,item) : !old.isEmpty()) continue;
+                int add=Math.min(count,Math.max(0,item.getMaxStackSize()-old.getCount()));
+                additions[i]=add;
+                count-=add;
+                if (count==0) return additions;
+            }
+        }
+        return null;
     }
 
     private void pin() {
@@ -153,7 +191,7 @@ final class RecipeBrowser extends Screen {
         box.setMaxLength(128);
         box.setHint(title);
         box.setValue(query);
-        box.setResponder(value -> { query = value; reset(); delay = 2; });
+        box.setResponder(value -> { dismissed=null; query = value; reset(); delay = 2; });
         back=button(2,4,41,Component.translatable("insight.back"),this::goBack);
         mode=button(198,4,80,Component.empty(),()->{
             catalog=!catalog;
