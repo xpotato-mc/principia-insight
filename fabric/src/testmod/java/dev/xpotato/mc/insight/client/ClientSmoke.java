@@ -163,6 +163,16 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
             if(PrincipiaClient.stars.get().isEmpty()) throw new AssertionError("favorite missing");
             mc.screen.onClose();
             if(!PrincipiaClient.history.get().contains("=minecraft:paper")) throw new AssertionError("history");
+            var beforeHistory=new RecipeBrowser();
+            beforeHistory.search("=minecraft:stone");
+            mc.setScreen(beforeHistory);
+            var history=new InsightSettings(beforeHistory,true);
+            mc.setScreen(history);
+            button(history,Component.translatable("insight.recipe_mode").getString()+"  /  =minecraft:paper").onPress();
+            if(mc.screen!=beforeHistory) throw new AssertionError("history parent");
+            button(beforeHistory,Component.translatable("insight.back").getString()).onPress();
+            if(beforeHistory.children().stream().noneMatch(c->c instanceof net.minecraft.client.gui.components.EditBox e
+                    && e.getValue().equals("=minecraft:stone"))) throw new AssertionError("history back");
             mc.setScreen(new InsightSettings(new RecipeBrowser()));
             phase++;
             return;
