@@ -231,6 +231,6 @@ final class InsightSettings extends Screen {
         heading(g,10,text("controls"));
         heading(g,12,text("field"));
         heading(g,19,Component.translatable("insight.measure_hint",FieldTools.measureKey.getTranslatedKeyMessage()));
-        heading(g,20,Component.translatable("insight.bridge_hint",FieldTools.bridgeKey.getTranslatedKeyMessage()));
+        heading(g,20,Component.translatable("insight.bridge_hint",minecraft.options.keyUse.getTranslatedKeyMessage()));
     }
 }

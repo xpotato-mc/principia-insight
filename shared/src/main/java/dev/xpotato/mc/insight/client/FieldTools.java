@@ -9,19 +9,17 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.*;
 
-final class FieldTools {
+public final class FieldTools {
     static ClientPlatform.Toggle xyz,biome,dark,bridge;
     static ClientPlatform.Mode guide,diameter,layer,profile;
-    static KeyMapping measureKey,bridgeKey;
+    static KeyMapping measureKey;
     private static BlockPos first,last;
     private static BlockHitResult candidate;
     private static final ArrayList<SpawnFloors.Floor> floors=new ArrayList<>();
-    private static int nextUse;
     private static java.lang.ref.WeakReference<Object> world=new java.lang.ref.WeakReference<>(null);
 
     static void tick(Minecraft mc) {
@@ -29,13 +27,11 @@ final class FieldTools {
         if (world.get()!=mc.level || p==null) {
             first=last=null;
             floors.clear();
-            nextUse=0;
             world=new java.lang.ref.WeakReference<>(mc.level);
         }
         candidate=null;
-        boolean measure=measureKey.consumeClick(),place=bridgeKey.consumeClick();
+        boolean measure=measureKey.consumeClick();
         while (measureKey.consumeClick()) {}
-        while (bridgeKey.consumeClick()) {}
         if (p==null || mc.level==null || mc.screen!=null || !p.isAlive() || p.isSpectator()) return;
         if (measure) {
             if (p.isShiftKeyDown()) first=last=null;
@@ -46,19 +42,13 @@ final class FieldTools {
         }
         if (!dark.get()) floors.clear();
         else if (p.tickCount%10==0) SpawnFloors.scan(mc.level,p.blockPosition(),profile.get(),floors);
-        if (!bridge.get() || mc.options.hideGui || mc.gameMode==null) return;
-        bridgeInput(mc,place);
+        candidate=bridgeTarget(mc);
     }
 
-    static void bridgeInput(Minecraft mc,boolean place) {
-        var p=mc.player;
-        candidate=bridgeTarget(mc);
-        if (place && candidate!=null && p.tickCount>=nextUse && !mc.options.keyUse.isDown()) {
-            nextUse=p.tickCount+4;
-            var result=mc.gameMode.useItemOn(p,InteractionHand.MAIN_HAND,candidate);
-            if (result.shouldSwing()) p.swing(InteractionHand.MAIN_HAND);
-            candidate=null;
-        }
+    public static HitResult useTarget(HitResult original) {
+        if (original==null || original.getType()!=HitResult.Type.MISS) return original;
+        var hit=bridgeTarget(Minecraft.getInstance());
+        return hit==null ? original : hit;
     }
 
     private static BlockPos target(Minecraft mc) {
@@ -72,8 +62,10 @@ final class FieldTools {
     static BlockHitResult bridgeTarget(Minecraft mc) {
         var p=mc.player;
         var level=mc.level;
+        if (!bridge.get() || p==null || level==null || mc.screen!=null || mc.gameMode==null
+                || !p.isAlive() || p.isSpectator()) return null;
         var stack=p.getMainHandItem();
-        if (!p.isShiftKeyDown() || !p.onGround() || p.isPassenger() || p.isUsingItem() || p.getAbilities().flying
+        if (!p.onGround() || p.isPassenger() || p.isUsingItem() || p.getAbilities().flying
                 || !p.mayBuild() || p.getCooldowns().isOnCooldown(stack.getItem())
                 || !(stack.getItem() instanceof BlockItem item) || item.getBlock().getClass()!=Block.class
                 || mc.hitResult==null || mc.hitResult.getType()!=HitResult.Type.MISS) return null;

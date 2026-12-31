@@ -95,8 +95,6 @@ public final class PrincipiaClient {
             e.register(sort);
             FieldTools.measureKey = new KeyMapping("key.principia_insight.measure", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
             e.register(FieldTools.measureKey);
-            FieldTools.bridgeKey = new KeyMapping("key.principia_insight.bridge", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
-            e.register(FieldTools.bridgeKey);
             if (PAPER) PaperBridge.connect(guide);
         });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(

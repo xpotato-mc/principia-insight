@@ -114,8 +114,6 @@ public final class PrincipiaClient implements net.fabricmc.api.ClientModInitiali
         KeyBindingHelper.registerKeyBinding(sort);
             FieldTools.measureKey = new KeyMapping("key.principia_insight.measure", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
             KeyBindingHelper.registerKeyBinding(FieldTools.measureKey);
-            FieldTools.bridgeKey = new KeyMapping("key.principia_insight.bridge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.principia");
-            KeyBindingHelper.registerKeyBinding(FieldTools.bridgeKey);
         dev.xpotato.mc.insight.Action.Fall.display = Felling::show;
         dev.xpotato.mc.insight.Action.Preview.display = Selection::receive;
 

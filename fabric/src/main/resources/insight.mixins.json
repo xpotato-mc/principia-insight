@@ -6,7 +6,7 @@
     "PlacementMixin",
     "MiningMixin"
   ],
-  "client": ["EffectHudMixin","ZoomMixin","DragMixin","SyncMixin"],
+  "client": ["BridgeUseMixin","EffectHudMixin","ZoomMixin","DragMixin","SyncMixin"],
   "injectors": {
     "defaultRequire": 1
   }
