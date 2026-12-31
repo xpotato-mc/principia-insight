@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.xpotato.mc.insight.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["EffectHudMixin"],
+  "injectors": {"defaultRequire": 1}
+}

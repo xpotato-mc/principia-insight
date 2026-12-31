@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-final class PerformanceHud {
+public final class PerformanceHud {
     private static ClientPlatform.Mode mode;
     private static final String[] MODES = {"off","left","right","fps"};
     private static final int OK=0x83ebbd, FAIR=0xffcf75, LOW=0xff8585, NONE=0xaebdcc;
@@ -43,24 +43,26 @@ final class PerformanceHud {
 
     static void draw(GuiGraphics g) {
         var mc=Minecraft.getInstance();
-        if (mc.player==null || mc.options.hideGui || mc.screen!=null || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!visible(mc)) return;
         panel(g,mode.get(),mc.getFps(),System.nanoTime());
     }
 
     static boolean fresh(long now) { return available && now-received<5_000_000_000L; }
 
-    static int panelY(int width,int style,boolean demo,
-                      Iterable<net.minecraft.world.effect.MobEffectInstance> effects) {
-        int base=width<390 ? 70 : 6;
-        if (style!=2) return base;
-        // Vanilla uses two 24px rows starting at y=1 and y=27, shifted down in demo mode.
-        int bottom=0;
-        for (var effect:effects) {
-            if (!effect.showIcon()) continue;
-            if (!effect.getEffect().value().isBeneficial()) { bottom=51; break; }
-            bottom=25;
-        }
-        return bottom==0 ? base : Math.max(base,bottom+6+(demo?15:0));
+    private static boolean visible(Minecraft mc) {
+        return mc.player!=null && !mc.options.hideGui && mc.screen==null && !mc.getDebugOverlay().showDebugScreen();
+    }
+
+    private static final int HEIGHT=39;
+    static int panelY(int width) { return width<390 ? 70 : 6; }
+
+    static int effectOffset(int width,int style,boolean shown) {
+        // Vanilla begins at y=1. Keep five clear pixels below the fixed panel.
+        return shown && style==2 ? panelY(width)+HEIGHT+4 : 0;
+    }
+
+    public static int effectOffset(int width) {
+        return mode==null ? 0 : effectOffset(width,mode.get(),visible(Minecraft.getInstance()));
     }
 
     static void panel(GuiGraphics g,int style,int measuredFps,long now) {
@@ -70,11 +72,9 @@ final class PerformanceHud {
             frames=Integer.toString(fps);
         }
         int x=style==2 ? g.guiWidth()-85 : 5;
-        var mc=Minecraft.getInstance();
-        int y=panelY(g.guiWidth(),style,mc.isDemo(),
-                mc.player==null ? java.util.List.of() : mc.player.getActiveEffects());
+        int y=panelY(g.guiWidth());
         boolean fresh=fresh(now);
-        g.fill(x,y,x+80,y+(style==3 ? 15 : 39),0xcf101923);
+        g.fill(x,y,x+80,y+(style==3 ? 15 : HEIGHT),0xcf101923);
         row(g,x,y,"FPS",frames,fps>=60 ? OK : fps>=30 ? FAIR : LOW);
         if (style!=3) {
             row(g,x,y+12,"TPS",fresh ? ticks : "—",fresh ? tickColor : NONE);

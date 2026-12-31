@@ -83,18 +83,14 @@ public final class ClientSmoke {
         if (step==20) {
             if (!(mc.screen instanceof InsightSettings)) throw new AssertionError("settings");
             var before=PerformanceHud.label().getString();
-            var buff=new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,200);
-            var debuff=new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,200);
-            var hidden=new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,200,0,false,true,false);
-            if (PerformanceHud.panelY(480,2,false,java.util.List.of())!=6
-                    || PerformanceHud.panelY(480,2,false,java.util.List.of(hidden))!=6
-                    || PerformanceHud.panelY(480,2,false,java.util.List.of(buff))!=31
-                    || PerformanceHud.panelY(480,2,false,java.util.List.of(debuff))!=57
-                    || PerformanceHud.panelY(480,2,false,java.util.List.of(buff,debuff))!=57
-                    || PerformanceHud.panelY(480,1,false,java.util.List.of(debuff))!=6
-                    || PerformanceHud.panelY(320,2,false,java.util.List.of(debuff))!=70
-                    || PerformanceHud.panelY(480,2,true,java.util.List.of(debuff))!=72)
-                throw new AssertionError("performance HUD effect clearance");
+            for (int width:new int[]{320,389,390,480}) {
+                int top=PerformanceHud.panelY(width);
+                if (top!=(width<390?70:6) || PerformanceHud.effectOffset(width,2,true)+1!=top+39+5
+                        || PerformanceHud.effectOffset(width,2,false)!=0)
+                    throw new AssertionError("fixed HUD and status effect spacing");
+                for (int style:new int[]{0,1,3})
+                    if (PerformanceHud.effectOffset(width,style,true)!=0) throw new AssertionError("vanilla effects");
+            }
             PerformanceHud.cycle();
             if (PerformanceHud.label().getString().equals(before)) throw new AssertionError("metrics");
             mc.setScreen(new KeyAtlas(mc.screen));
