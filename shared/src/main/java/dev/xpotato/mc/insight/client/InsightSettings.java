@@ -110,8 +110,8 @@ final class InsightSettings extends Screen {
 
     @Override protected void init() {
         var recent=PrincipiaClient.history.get();
-        int total=history?recent.size():18;
-        visibleRows=Math.clamp((height-72)/22,1,history?14:18);
+        int total=history?recent.size():21;
+        visibleRows=Math.clamp((height-72)/22,1,history?14:21);
         top=(height-22*visibleRows-62)/2;
         limit=Math.max(0,total-visibleRows);
         start=Math.min(start,limit);
@@ -162,11 +162,35 @@ final class InsightSettings extends Screen {
             field(-136,14,"dark",FieldTools.dark);
             field(4,14,"bridge",FieldTools.bridge);
             button(-136,15,272,text("guide"+FieldTools.guide.get()),()->{
-                FieldTools.guide.set((FieldTools.guide.get()+1)%3);
+                FieldTools.guide.set((FieldTools.guide.get()+1)%7);
                 FieldTools.guide.save();
                 rebuildWidgets();
             });
+            int d=FieldTools.diameter.get();
+            int slice=Math.min(d,FieldTools.layer.get());
+            adjust(16,FieldTools.diameter,d,3,64,Component.translatable("insight.diameter",d),FieldTools.guide.get()>=3);
+            adjust(17,FieldTools.layer,slice,0,d,slice==0?text("all_layers"):
+                    Component.translatable("insight.layer",slice,d),FieldTools.guide.get()==6);
+            button(-136,18,272,Component.translatable("insight.spawn_target",
+                    SpawnFloors.TYPES.get(FieldTools.profile.get()).getDescription()),()->{
+                FieldTools.profile.set((FieldTools.profile.get()+1)%SpawnFloors.TYPES.size());
+                FieldTools.profile.save();
+                rebuildWidgets();
+            }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(text("spawn_help")));
             button(-136,11,272,text("keys.menu"),()->minecraft.setScreen(new KeyAtlas(this)));
+        }
+    }
+
+    private void adjust(int row,ClientPlatform.Mode setting,int value,int min,int max,Component label,boolean enabled) {
+        button(-100,row,200,label,()->{}).active=false;
+        for (int delta:new int[]{-1,1}) {
+            button(delta<0?-136:104,row,32,Component.literal(delta<0?"−":"+"),()->{
+                int next=Math.clamp(value+delta*(hasShiftDown()?8:1),min,max);
+                setting.set(next);
+                if (setting==FieldTools.diameter && FieldTools.layer.get()>next) FieldTools.layer.set(next);
+                setting.save();
+                rebuildWidgets();
+            }).active=enabled && (delta<0?value>min:value<max);
         }
     }
 
@@ -206,7 +230,7 @@ final class InsightSettings extends Screen {
         else if (waiting>0) heading(g,5,text("waiting"));
         heading(g,10,text("controls"));
         heading(g,12,text("field"));
-        heading(g,16,Component.translatable("insight.measure_hint",FieldTools.measureKey.getTranslatedKeyMessage()));
-        heading(g,17,Component.translatable("insight.bridge_hint",FieldTools.bridgeKey.getTranslatedKeyMessage()));
+        heading(g,19,Component.translatable("insight.measure_hint",FieldTools.measureKey.getTranslatedKeyMessage()));
+        heading(g,20,Component.translatable("insight.bridge_hint",FieldTools.bridgeKey.getTranslatedKeyMessage()));
     }
 }

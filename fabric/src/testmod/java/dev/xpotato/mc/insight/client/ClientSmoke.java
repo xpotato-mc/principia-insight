@@ -79,6 +79,22 @@ public final class ClientSmoke implements net.fabricmc.api.ClientModInitializer 
                     +Component.translatable("insight.locked").getString())) throw new AssertionError("world flags");
         }
         if (step==13) {
+            for (int d:new int[]{3,4,15,16,64}) {
+                var whole=BuildShell.generate(6,d,0);
+                var cells=new java.util.HashSet<>(whole);
+                int sum=0;
+                for (int i=1;i<=d;i++) sum+=BuildShell.generate(6,d,i).size();
+                if (sum!=whole.size() || sum!=cells.size() || cells.contains(BlockPos.ZERO)) throw new AssertionError("sphere layers");
+                int c=1-d%2;
+                for (var cell:cells) if (!cells.contains(new BlockPos(c-cell.getX(),cell.getY(),cell.getZ()))
+                        || !cells.contains(new BlockPos(cell.getZ(),cell.getX(),cell.getY()))) throw new AssertionError("sphere symmetry");
+                var ring=BuildShell.generate(3,d,0);
+                if (ring.isEmpty() || ring.size()!=BuildShell.generate(4,d,0).size()
+                        || ring.size()!=BuildShell.generate(5,d,0).size()) throw new AssertionError("circle planes");
+            }
+            if (SpawnFloors.light(1,1,0,7)!=null || SpawnFloors.light(0,15,0,7)!=SpawnFloors.Mark.LATER
+                    || SpawnFloors.light(7,7,15,7)!=SpawnFloors.Mark.NOW || SpawnFloors.light(8,8,15,7)!=null)
+                throw new AssertionError("spawn thresholds");
             if (!FieldTools.aligned(.4,.1,60,1) || FieldTools.aligned(.1,0,60,1)
                     || FieldTools.aligned(.3,.5,60,1) || FieldTools.aligned(.4,0,30,1)
                     || FieldTools.aligned(.4,0,60,.7)) throw new AssertionError("bridge aim");

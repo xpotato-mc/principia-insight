@@ -11,17 +11,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.*;
 
 final class FieldTools {
     static ClientPlatform.Toggle xyz,biome,dark,bridge;
-    static ClientPlatform.Mode guide;
+    static ClientPlatform.Mode guide,diameter,layer,profile;
     static KeyMapping measureKey,bridgeKey;
     private static BlockPos first,last;
     private static BlockHitResult candidate;
-    private static final ArrayList<BlockPos> floors=new ArrayList<>();
+    private static final ArrayList<SpawnFloors.Floor> floors=new ArrayList<>();
     private static int nextUse;
     private static java.lang.ref.WeakReference<Object> world=new java.lang.ref.WeakReference<>(null);
 
@@ -41,12 +40,12 @@ final class FieldTools {
         if (measure) {
             if (p.isShiftKeyDown()) first=last=null;
             else if (target(mc)!=null) {
-                if (first==null || last!=null) { first=target(mc); last=null; }
+                if (guide.get()>=3 || first==null || last!=null) { first=target(mc); last=null; }
                 else last=target(mc);
             }
         }
         if (!dark.get()) floors.clear();
-        else if (p.tickCount%10==0) scan(mc,p.blockPosition());
+        else if (p.tickCount%10==0) SpawnFloors.scan(mc.level,p.blockPosition(),profile.get(),floors);
         if (!bridge.get() || mc.options.hideGui || mc.gameMode==null) return;
         bridgeInput(mc,place);
     }
@@ -97,16 +96,9 @@ final class FieldTools {
         return new BlockHitResult(point,dir,base,false);
     }
 
-    // Block light only. Sky light and biome-specific spawning rules are intentionally separate.
-    private static void scan(Minecraft mc,BlockPos origin) {
-        floors.clear();
-        var level=mc.level;
-        for (var pos:BlockPos.betweenClosed(origin.offset(-4,-2,-4),origin.offset(4,2,4))) {
-            if (!level.isLoaded(pos) || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) continue;
-            var below=pos.below();
-            if (level.getBlockState(below).isFaceSturdy(level,below,Direction.UP)
-                    && level.getBrightness(LightLayer.BLOCK,pos)==0) floors.add(pos.immutable());
-        }
+    private static java.util.List<AABB> shell() {
+        int d=diameter.get();
+        return BuildShell.boxes(first,guide.get(),d,guide.get()==6?Math.min(layer.get(),d):0);
     }
 
     static String dimensions(BlockPos a,BlockPos b) {
@@ -131,8 +123,12 @@ final class FieldTools {
                 lines.add(Component.translatableWithFallback(id.toLanguageKey("biome"),id.toString()).getString());
             });
         }
-        if (first!=null) lines.add(dimensions(first,end(mc)));
-        if (dark.get()) lines.add(Component.translatable("insight.light_hint").getString());
+        if (first!=null && guide.get()>=3) {
+            int d=diameter.get();
+            String slice=guide.get()==6 && layer.get()>0?" Y "+Math.min(layer.get(),d)+"/"+d:"";
+            lines.add(Component.translatable("insight.shell_hint",d,shell().size()).getString()+slice);
+        } else if (first!=null) lines.add(dimensions(first,end(mc)));
+        if (dark.get()) lines.add(Component.translatable("insight.light_hint",SpawnFloors.TYPES.get(profile.get()).getDescription()).getString());
         if (lines.isEmpty()) return;
         int w=Math.min(g.guiWidth()-12,Math.max(100,lines.stream().mapToInt(mc.font::width).max().orElse(0)+12));
         int h=lines.size()*12+6;
@@ -151,12 +147,19 @@ final class FieldTools {
         pose.pushPose();
         pose.translate(-camera.x,-camera.y,-camera.z);
         var lines=mc.renderBuffers().bufferSource().getBuffer(RenderType.lines());
-        for (var pos:floors) {
-            var box=new AABB(pos.getX()+.27,pos.getY()+.015,pos.getZ()+.27,pos.getX()+.73,pos.getY()+.025,pos.getZ()+.73);
-            LevelRenderer.renderLineBox(pose,lines,box,1f,.34f,.12f,.85f);
+        for (var floor:floors) {
+            float green=floor.mark()==SpawnFloors.Mark.LATER?.85f:.28f;
+            float blue=floor.mark()==SpawnFloors.Mark.SPECIAL?1f:.12f;
+            LevelRenderer.renderLineBox(pose,lines,floor.box(),1f,green,blue,.9f);
         }
         if (candidate!=null) LevelRenderer.renderLineBox(pose,lines,new AABB(candidate.getBlockPos().relative(candidate.getDirection())).deflate(.01),.3f,1f,.55f,1f);
-        if (first!=null) {
+        if (first!=null && guide.get()>=3) {
+            for (var cell:shell()) {
+                if (cell.getCenter().distanceToSqr(camera)>96*96) continue;
+                LevelRenderer.renderLineBox(pose,lines,cell,.23f,.88f,1f,.8f);
+            }
+            LevelRenderer.renderLineBox(pose,lines,new AABB(first).inflate(.005),1f,.78f,.21f,1f);
+        } else if (first!=null) {
             var box=new AABB(first).minmax(new AABB(end(mc))).inflate(.005);
             if (guide.get()==0) {
                 LevelRenderer.renderLineBox(pose,lines,new AABB(first).inflate(.005),1f,.8f,.25f,1f);

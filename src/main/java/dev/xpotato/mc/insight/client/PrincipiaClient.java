@@ -62,7 +62,10 @@ public final class PrincipiaClient {
         FieldTools.biome=ClientPlatform.toggle(config.define("biome",false));
         FieldTools.dark=ClientPlatform.toggle(config.define("darkFloors",false));
         FieldTools.bridge=ClientPlatform.toggle(config.define("bridgeAssist",false));
-        FieldTools.guide=new ClientPlatform.Mode(config.defineInRange("buildGuide",1,0,2));
+        FieldTools.guide=new ClientPlatform.Mode(config.defineInRange("buildGuide",1,0,6));
+        FieldTools.diameter=new ClientPlatform.Mode(config.defineInRange("guideDiameter",15,3,64));
+        FieldTools.layer=new ClientPlatform.Mode(config.defineInRange("sphereLayer",0,0,64));
+        FieldTools.profile=new ClientPlatform.Mode(config.defineInRange("spawnProfile",0,0,6));
         for (int i=0;i<HudLayout.positions.length;i++)
             HudLayout.positions[i]=new ClientPlatform.Mode(config.defineInRange(HudLayout.names[i],-1,-1,10000));
         dev.xpotato.mc.insight.Inspection.Effects.receive=TargetHud::accept;
