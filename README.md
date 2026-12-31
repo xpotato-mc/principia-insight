@@ -1,7 +1,7 @@
 # Principia: Insight
 
-[![NeoForge 0.1.4](docs/badges/release.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.4)
-[![Fabric 0.1.5-beta.1](docs/badges/fabric.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.5-beta.1)
+[![NeoForge 0.1.5](docs/badges/release.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.5)
+[![Fabric 0.1.5](docs/badges/fabric.svg)](https://github.com/xpotato-mc/principia-insight/releases/tag/v0.1.5)
 [![Minecraft 1.21.1](docs/badges/minecraft.svg)](src/main/resources/META-INF/neoforge.mods.toml)
 [![Java 21](docs/badges/java.svg)](build.gradle)
 [![NeoForge CI](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xpotato-mc/principia-insight/actions/workflows/build.yml)
@@ -16,12 +16,12 @@ Minecraft Java Edition 1.21.1 で、作りたいアイテムから材料を調�
 
 どちらも Java 21 を使用します。お使いのローダーに合う JAR を **1 本だけ** 選んでください。
 
-| ローダー | 正式版 | ベータ版 |
-|---|---|---|
-| NeoForge 21.1.268 | [0.1.4](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.4/principia-insight-neoforge-1.21.1-0.1.4.jar) | [0.1.5-beta.1](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5-beta.1/principia-insight-neoforge-1.21.1-0.1.5-beta.1.jar) |
-| Fabric Loader 0.18.4 以降 ＋ Fabric API 0.116.7 以降 | 未公開 | [0.1.5-beta.1](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5-beta.1/principia-insight-fabric-1.21.1-0.1.5-beta.1.jar) |
+| ローダー | 正式版 |
+|---|---|
+| NeoForge 21.1.268 | [0.1.5](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5/principia-insight-neoforge-1.21.1-0.1.5.jar) |
+| Fabric Loader 0.18.4 以降 ＋ Fabric API 0.116.7 以降 | [0.1.5](https://github.com/xpotato-mc/principia-insight/releases/download/v0.1.5/principia-insight-fabric-1.21.1-0.1.5.jar) |
 
-**Fabric 版を以前から使っている方へ**　ベータ版ではレシピ検索に加え、一括採掘・伐採、所持品と収納の整理、キー配置図、負荷表示、ブロック・Mob 情報が使えます。以前の検索履歴とお気に入りは引き継がれます。
+**Fabric 版を以前から使っている方へ**　0.1.5 ではレシピ検索に加え、一括採掘・伐採、所持品と収納の整理、キー配置図、負荷表示、ブロック・Mob 情報が使えます。以前の検索履歴とお気に入りは引き継がれます。
 
 1. ゲームを終了し、使用するインスタンスの `mods` フォルダーに JAR を入れます。旧版の Insight があれば入れ替えてください。
 2. Fabric 版では Minecraft 1.21.1 用の Fabric API も入れます。どちらの版も、ほかの Principia MOD は不要です。

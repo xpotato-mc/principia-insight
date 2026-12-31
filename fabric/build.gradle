@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.14.9' }
-version = '0.1.5-beta.2'
+version = '0.1.5'
 loom { accessWidenerPath = file('src/main/resources/insight.accesswidener') }
 group = 'dev.xpotato.mc'
 base.archivesName = 'principia-insight-fabric-1.21.1'
